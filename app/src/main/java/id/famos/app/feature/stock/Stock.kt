@@ -63,6 +63,7 @@ import id.famos.app.core.domain.StockStatus
 import id.famos.app.core.domain.UsageLevel
 import id.famos.app.core.domain.Validation
 import id.famos.app.core.time.daysBetween
+import id.famos.app.core.ui.ChangedBy
 import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
 import id.famos.app.core.ui.EmptyState
@@ -311,6 +312,7 @@ fun StockDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit) {
                     )
                     it.snoozedUntil?.takeIf { s -> s > status.estimatedEmpty }?.let { s -> LabeledValue("Ditunda sampai", formatDate(s)) }
                     it.note?.let { n -> LabeledValue("Catatan", n) }
+                    ChangedBy(it.updatedByName, it.updatedAt)
                     Row(Modifier.padding(top = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                         PrimaryButton("Isi ulang", { actionState.refillFor = it.target() })
                         if (status.level == UsageLevel.EMPTY) GhostButton("Masih ada", { actionState.snoozeFor = it.target() })

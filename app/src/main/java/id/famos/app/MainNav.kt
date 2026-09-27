@@ -28,6 +28,9 @@ import androidx.navigation.navArgument
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DueItem
 import id.famos.app.feature.ai.AiScreen
+import id.famos.app.feature.account.InviteScreen
+import id.famos.app.feature.account.JoinScreen
+import id.famos.app.feature.account.SignInScreen
 import id.famos.app.feature.asset.AssetDetailScreen
 import id.famos.app.feature.asset.AssetFormScreen
 import id.famos.app.feature.asset.AssetListScreen
@@ -114,7 +117,16 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                 AiScreen(onBack = { nav.popBackStack() }, onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } })
             }
             composable("stock") { StockListScreen(onOpen = { nav.navigate("stock/$it") }, onAdd = { nav.navigate("stock-form") }) }
-            composable("settings") { SettingsScreen() }
+            composable("settings") {
+                SettingsScreen(
+                    onSignIn = { nav.navigate("signin") },
+                    onJoin = { nav.navigate("join") },
+                    onInvite = { nav.navigate("invite") },
+                )
+            }
+            composable("signin") { SignInScreen(onDone = { nav.popBackStack() }) }
+            composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
+            composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
             composable("stock/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 val id = e.arguments!!.getString("id")!!
                 StockDetailScreen(id = id, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("stock-form?id=$id") })

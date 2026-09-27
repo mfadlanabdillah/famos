@@ -35,7 +35,7 @@ import id.famos.app.core.ui.formatRupiah
 import id.famos.app.famosContainer
 
 @Composable
-fun RecordRow(record: RecordEntity, doneLabel: String, onDelete: (RecordEntity) -> Unit) {
+fun RecordRow(record: RecordEntity, doneLabel: String, onDelete: (RecordEntity) -> Unit, duplicate: Boolean = false) {
     var showPhoto by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -48,6 +48,19 @@ fun RecordRow(record: RecordEntity, doneLabel: String, onDelete: (RecordEntity) 
             ).joinToString(" · ")
             Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             record.note?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            record.updatedByName?.let {
+                Text("oleh $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (record.hasPhoto && record.photoPath == null) {
+                Text(
+                    "📷 Foto bukti ada di HP ${record.photoOwnerName ?: "anggota lain"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (duplicate) {
+                Text("⚠ Dicatat dua kali untuk periode ini", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            }
         }
         if (record.photoPath != null) {
             IconButton(onClick = { showPhoto = true }) { Icon(Icons.Default.Image, contentDescription = "Lihat foto bukti") }

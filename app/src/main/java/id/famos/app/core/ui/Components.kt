@@ -175,3 +175,27 @@ fun DueBadge(days: Long) {
 }
 
 val ScreenPadding = Arrangement.spacedBy(12.dp)
+
+/** "Diubah Rina · 27 Sep 2026 14:30" for items synced within a household. */
+@Composable
+fun ChangedBy(name: String?, at: Instant) {
+    if (name == null) return
+    val local = at.atZone(java.time.ZoneId.systemDefault())
+    Text(
+        "Diubah $name · ${formatDate(local.toLocalDate())} ${"%02d:%02d".format(local.hour, local.minute)}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp),
+    )
+}
+
+/** Neutral one-line notice (e.g. offline with unsent changes). */
+@Composable
+fun InfoBanner(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}

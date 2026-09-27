@@ -53,6 +53,7 @@ import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
+import id.famos.app.feature.account.AccountSection
 import id.famos.app.core.settings.ThemeMode
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Spacing
@@ -127,7 +128,7 @@ class SettingsViewModel(val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite: () -> Unit = {}) {
     val vm = famosViewModel { SettingsViewModel(it) }
     val s by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -159,6 +160,9 @@ fun SettingsScreen() {
 
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+            AccountSection(onSignIn, onJoin, onInvite, onMessage = { snackbar.showSnackbar(it) })
+            HorizontalDivider()
+
             SectionHeader("TAMPILAN")
             Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap").forEach { (mode, label) ->

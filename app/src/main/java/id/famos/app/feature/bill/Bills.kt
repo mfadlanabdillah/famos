@@ -47,6 +47,7 @@ import id.famos.app.core.di.AppContainer
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.Validation
 import id.famos.app.core.time.daysBetween
+import id.famos.app.core.ui.ChangedBy
 import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
 import id.famos.app.core.ui.DueBadge
@@ -177,13 +178,15 @@ fun BillDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onPay: 
                     b.accountRef?.let { LabeledValue("Rekening tujuan", it) }
                     b.penaltyNote?.let { LabeledValue("Denda", it) }
                     b.note?.let { LabeledValue("Catatan", it) }
+                    ChangedBy(b.updatedByName, b.updatedAt)
                     Spacer(Modifier.padding(4.dp))
                     PrimaryButton("Tandai lunas (${formatDate(due)})", onPay)
                 }
             }
             item { SectionHeader("Riwayat pembayaran", records.size) }
             if (records.isEmpty()) item { Text("Belum ada riwayat.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            items(records, key = { it.id }) { RecordRow(it, "Dibayar", vm::deleteRecord) }
+            val duplicatePeriods = records.groupBy { it.periodDueDate }.filterValues { it.size > 1 }.keys
+            items(records, key = { it.id }) { RecordRow(it, "Dibayar", vm::deleteRecord, duplicate = it.periodDueDate in duplicatePeriods) }
         }
     }
     if (confirmDelete) {

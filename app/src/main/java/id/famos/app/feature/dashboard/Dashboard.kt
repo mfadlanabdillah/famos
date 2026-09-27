@@ -59,6 +59,7 @@ import id.famos.app.core.reminder.summarize
 import id.famos.app.core.time.daysBetween
 import id.famos.app.core.ui.DueBadge
 import id.famos.app.core.ui.EmptyState
+import id.famos.app.core.ui.InfoBanner
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.WarningBanner
 import id.famos.app.core.ui.components.CategoryBadge
@@ -113,6 +114,8 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
         refresh.value++
     }
 
+    val sync = c.sync.status
+
     fun canExact() = c.alarmScheduler.canExact()
     fun canNotify() = c.notifier.canPost()
 }
@@ -149,6 +152,7 @@ fun DashboardScreen(
     }
     val canNotify = remember(resumeTick) { vm.canNotify() }
     val canExact = remember(resumeTick) { vm.canExact() }
+    val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val summary = summarize(state.buckets)
     val shown = state.buckets.filter(filter)
     val complete: (DueItem) -> Unit = { item ->
@@ -206,6 +210,9 @@ fun DashboardScreen(
                         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
                     )
                 }
+            }
+            if (syncStatus.active && syncStatus.pendingWrites) item {
+                InfoBanner("Offline · perubahan akan dikirim ke pasangan saat online")
             }
             state.backupError?.let { error ->
                 item { WarningBanner("Backup otomatis gagal: $error", "Atur", onOpenSettings) }

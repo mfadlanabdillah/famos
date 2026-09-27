@@ -59,6 +59,7 @@ import id.famos.app.core.domain.AssetType
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.Validation
 import id.famos.app.core.time.daysBetween
+import id.famos.app.core.ui.ChangedBy
 import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
 import id.famos.app.core.ui.DueBadge
@@ -201,6 +202,7 @@ fun AssetDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onComp
                         Text("Batas km servis sudah tercapai.", color = FamosTheme.colors.statusOverdue)
                     }
                     a.note?.takeIf { it.isNotBlank() }?.let { LabeledValue("Catatan", it) }
+                    ChangedBy(a.updatedByName, a.updatedAt)
                     Spacer(Modifier.padding(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                         PrimaryButton("Servis selesai", onComplete)
