@@ -11,3 +11,6 @@ keystore.properties
 dist/
 .superpowers/
 app/google-services.json
+firebase/node_modules/
+firebase-debug.log
+firestore-debug.log

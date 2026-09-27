@@ -1,0 +1,77 @@
+rules_version = '2';
+
+// FamOS household sync. Only household members can read or write its data; joining requires a
+// valid, unused, unexpired invite. See docs/superpowers/specs/2026-09-27-famos-household-sync-design.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function verified() {
+      return signedIn() && (request.auth.token.email_verified == true
+        || request.auth.token.firebase.sign_in_provider == 'google.com');
+    }
+
+    function householdData(hid) {
+      return get(/databases/$(database)/documents/households/$(hid)).data;
+    }
+
+    function isMember(hid) {
+      return signedIn() && request.auth.uid in householdData(hid).members;
+    }
+
+    function validInvite(code, hid) {
+      let inv = get(/databases/$(database)/documents/invites/$(code)).data;
+      return inv.householdId == hid && inv.expiresAt > request.time && !('usedBy' in inv);
+    }
+
+    match /households/{hid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+
+      allow create: if verified()
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'ownerUid', 'members', 'memberNames', 'createdAt']);
+
+      // A member edits the household (rename, leave). The owner cannot change and at most 2 members.
+      allow update: if signedIn() && request.auth.uid in resource.data.members
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.members.size() <= 2;
+
+      // A non-member joins with an invite: adds only themself and their own name.
+      allow update: if verified()
+        && !(request.auth.uid in resource.data.members)
+        && resource.data.members.size() < 2
+        && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberNames', 'joinCode'])
+        && request.resource.data.memberNames.diff(resource.data.memberNames).affectedKeys().hasOnly([request.auth.uid])
+        && validInvite(request.resource.data.joinCode, hid);
+
+      allow delete: if false;
+
+      match /{collection}/{docId} {
+        allow read, write: if collection in ['assets', 'bills', 'stock', 'records'] && isMember(hid);
+      }
+    }
+
+    match /invites/{code} {
+      // Knowing the code is required: get is allowed, listing is not.
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if isMember(request.resource.data.householdId)
+        && request.resource.data.createdBy == request.auth.uid
+        && !('usedBy' in request.resource.data);
+
+      allow delete: if signedIn() && resource.data.createdBy == request.auth.uid;
+
+      // Marking the invite as used by yourself, once, before it expires.
+      allow update: if verified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+        && request.resource.data.usedBy == request.auth.uid
+        && !('usedBy' in resource.data)
+        && resource.data.expiresAt > request.time;
+    }
+  }
+}
