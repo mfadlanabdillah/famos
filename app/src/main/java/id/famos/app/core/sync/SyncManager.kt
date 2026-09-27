@@ -8,6 +8,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -115,7 +116,9 @@ class SyncManager(
         listeners = scope.launch {
             SyncCollection.entries.forEach { collection ->
                 launch {
-                    remote.listen(hid, collection).collect { snap ->
+                    remote.listen(hid, collection).catch { e ->
+                        _status.update { it.copy(error = e.message ?: "Sinkronisasi terputus") }
+                    }.collect { snap ->
                         applyRemote(collection, snap.docs)
                         pendingByCollection[collection] = snap.hasPendingWrites
                         _status.update { it.copy(pendingWrites = pendingByCollection.values.any { p -> p }, error = null) }

@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import id.famos.app.core.di.AppContainer
 import id.famos.app.core.reminder.ReminderSafetyWorker
+import id.famos.app.core.sync.SyncWorker
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
@@ -18,6 +19,7 @@ open class FamosApp : Application() {
         // Household membership must be known before the first write so changes are not missed.
         runBlocking { container.sync.load() }
         container.sync.start(container.appScope)
+        if (container.firebaseAvailable) SyncWorker.schedule(this)
         container.notifier.ensureChannel()
         ReminderSafetyWorker.enqueue(this)
         container.appScope.launch {

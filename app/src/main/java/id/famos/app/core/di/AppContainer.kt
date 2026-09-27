@@ -23,6 +23,16 @@ import id.famos.app.core.reminder.DailyAlarmScheduler
 import id.famos.app.core.reminder.ReminderRunner
 import id.famos.app.core.reminder.StockReminderSource
 import id.famos.app.core.settings.SettingsStore
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import id.famos.app.core.auth.AuthService
+import id.famos.app.core.auth.FirebaseAuthService
+import id.famos.app.core.auth.UnavailableAuthService
+import id.famos.app.core.sync.FirestoreHouseholdRemote
+import id.famos.app.core.sync.FirestoreRemoteStore
+import id.famos.app.core.sync.HouseholdRemote
+import id.famos.app.core.sync.HouseholdService
 import id.famos.app.core.sync.RemoteStore
 import id.famos.app.core.sync.SyncConfigStore
 import id.famos.app.core.sync.SyncManager
@@ -45,7 +55,20 @@ class AppContainer(val context: Context) {
     val settings: SettingsStore by lazy { SettingsStore(context.settingsDataStore) }
 
     val syncConfig by lazy { SyncConfigStore(context.syncDataStore) }
-    val remoteStore: RemoteStore by lazy { UnavailableRemoteStore }
+    /** Firebase is configured only when the app was built with google-services.json. */
+    val firebaseAvailable: Boolean by lazy { FirebaseApp.getApps(context).isNotEmpty() }
+    val remoteStore: RemoteStore by lazy {
+        if (firebaseAvailable) FirestoreRemoteStore(FirebaseFirestore.getInstance()) else UnavailableRemoteStore
+    }
+    val householdRemote: HouseholdRemote? by lazy {
+        if (firebaseAvailable) FirestoreHouseholdRemote(FirebaseFirestore.getInstance()) else null
+    }
+    val auth: AuthService by lazy {
+        if (firebaseAvailable) FirebaseAuthService(context, FirebaseAuth.getInstance()) else UnavailableAuthService
+    }
+    val household: HouseholdService? by lazy {
+        householdRemote?.let { HouseholdService(it, sync, db, backup, File(context.filesDir, "snapshots"), clock) }
+    }
     val sync by lazy { SyncManager(db, remoteStore, syncConfig, clock) }
 
     val assets by lazy { AssetRepository(db, clock, sync) }
