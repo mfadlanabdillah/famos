@@ -26,6 +26,25 @@ class MarkdownParserTest {
         )
     }
 
+    @Test fun table() {
+        val md = """
+            | Bulan | Total |
+            |---|---:|
+            | Jul | **Rp385.000** |
+        """.trimIndent()
+        assertEquals(
+            listOf(
+                MdBlock.Table(
+                    listOf(
+                        listOf(listOf(MdSpan("Bulan", false)), listOf(MdSpan("Total", false))),
+                        listOf(listOf(MdSpan("Jul", false)), listOf(MdSpan("Rp385.000", true))),
+                    ),
+                ),
+            ),
+            parseMarkdown(md),
+        )
+    }
+
     @Test fun unclosedBoldIsLiteral() {
         assertEquals(listOf(MdBlock.Paragraph(listOf(MdSpan("a **b", false)))), parseMarkdown("a **b"))
     }

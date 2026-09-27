@@ -10,6 +10,7 @@ object AiPrompts {
         - Jika data tidak cukup untuk menjawab, katakan dengan jelas data apa yang kurang.
         - Tulis nominal dengan format Rp350.000. Tulis tanggal seperti 27 Sep 2026.
         - Jawab dalam Bahasa Indonesia yang ringkas, pakai markdown sederhana (judul ##, **tebal**, daftar -).
+          Tabel boleh dipakai jika perlu, maksimal 5 kolom, karena dibaca di layar HP.
         - daysLate adalah jumlah hari pembayaran terlambat dari jatuh tempo.
     """.trimIndent()
 

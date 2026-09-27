@@ -5,19 +5,40 @@ stok barang habis pakai (gas, galon, beras). Pengingat pukul 08:00: tagihan dan 
 stok H-3, H-1, dan saat diperkirakan habis (dihitung dari siklus isi ulang). Semua data lokal di HP,
 tanpa server. Tampilan terang, gelap, atau ikut sistem.
 
+Opsional: **Analisis AI** (insight + chat) lewat API kompatibel OpenAI (default Sumopod,
+model `glm-5.3-flash`). Hanya berjalan saat tombol ditekan dan setelah persetujuan; foto,
+rekening, plat nomor, dan catatan tidak pernah dikirim.
+
 - Spec MVP: `docs/superpowers/specs/2026-09-27-famos-android-mvp-design.md`
 - Spec stok + design system: `docs/superpowers/specs/2026-09-27-famos-stock-and-design-system-design.md`
+- Spec analisis AI: `docs/superpowers/specs/2026-09-27-famos-ai-analysis-design.md`
 - Plan: `docs/superpowers/plans/`
 - PRD awal: `PRD.md` (v0.1; scope MVP direvisi di spec)
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.2.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.3.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.2.0.apk`. Update dari 0.1.0 menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.3.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+
+## Analisis AI
+
+1. Atur → AI → **API key**: tempel key (disimpan terenkripsi dengan Android Keystore, tidak pernah di kode/git).
+2. Opsional: ubah **Base URL** (harus `https://`, API kompatibel OpenAI) dan pilih **Model** dari daftar server.
+3. **Tes koneksi** untuk memastikan key dan model valid.
+4. Beranda → **✨ Analisis AI** → setujui pengiriman data → **Buat insight** atau tanya di chat.
+
+Data yang dikirim: nama item, nominal, jatuh tempo, riwayat bayar/servis/isi ulang 12 bulan, total per bulan.
+Insight terakhir dan 50 pesan chat disimpan lokal (`files/ai/`), tidak ikut backup.
+
+Uji live opsional (tidak jalan tanpa env var, key tidak disimpan di repo):
+
+```bash
+FAMOS_AI_KEY=sk-... ./gradlew testDebugUnitTest --tests '*LiveAiSmokeTest' -i
+```
 
 ## Build
 
@@ -55,9 +76,10 @@ app/src/main/java/id/famos/app/
   core/backup     Ekspor/impor zip, backup otomatis mingguan
   core/photo      Simpan foto bukti (maks 5 MB, dikompres)
   core/settings   DataStore (jam notifikasi, tema, backup)
+  core/ai         Klien OpenAI-compatible (streaming), snapshot data, prompt, key terenkripsi, repository
   core/ui/theme   Design system: token warna terang/gelap, FamosColors, tipografi, spacing, radius
   core/ui/components  HeroCard, StatusCard, CategoryChip, UsageBar, tombol, GradientFab
-  feature/*       Layar Compose: dashboard, asset, bill, stock, record, settings, onboarding
+  feature/*       Layar Compose: dashboard, asset, bill, stock, ai, record, settings, onboarding
 ```
 
 Modul baru (mis. daftar belanja): tambah package `feature/<nama>`, entity + DAO + `Migration` baru, dan
@@ -79,3 +101,5 @@ Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.c
 - [ ] Update dari 0.1.0 ke 0.2.0 di HP yang sudah berisi data: aset, tagihan, riwayat tetap ada.
 - [ ] Stok dengan "biasanya habis dalam 3 hari": notifikasi H-3 muncul keesokan pagi; "Tunda 3 hr" menunda.
 - [ ] Atur → Tampilan → Gelap/Terang/Ikuti sistem: semua layar terbaca di kedua mode.
+- [ ] Atur → AI: isi key, Tes koneksi → "Terhubung · glm-5.3-flash"; key salah → "API key salah atau tidak berlaku".
+- [ ] Analisis AI: dialog persetujuan muncul sekali; insight muncul bertahap; Stop menghentikan; mode pesawat → pesan "Tidak ada koneksi internet".
