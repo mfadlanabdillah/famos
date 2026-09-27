@@ -122,6 +122,22 @@ class HouseholdServiceTest {
         a.close(); b.close()
     }
 
+    @Test fun newPhoneReconnectsWithoutInvite() = runTest {
+        val (a, owner) = device()
+        a.sync.load()
+        a.bills.save(bill(name = "IPL"))
+        owner.create(fadlan, "Rumah")
+
+        val (phone2, service2) = device()
+        phone2.sync.load()
+        val found = service2.findExisting(fadlan)!!
+        assertEquals("Rumah", found.name)
+        assertNull(service2.reconnect(fadlan, found, JoinMode.REPLACE))
+        assertEquals(listOf("IPL"), phone2.db.billDao().all().map { it.name })
+        assertNull(service2.findExisting(AuthUser("x", "X", null, true)))
+        a.close(); phone2.close()
+    }
+
     @Test fun leaveKeepsLocalCopy() = runTest {
         val (a, owner) = device()
         a.sync.load()

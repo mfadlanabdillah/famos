@@ -78,6 +78,23 @@ class HouseholdService(
         val invite = preview(input)
         val backupFile = if (localCounts().isEmpty) null else writeBackup()
         remote.join(invite, user.uid, user.displayName)
+        connect(user, invite.householdId, invite.householdName, mode)
+        return backupFile
+    }
+
+    /** Household this user already belongs to, e.g. after signing in on a new phone. */
+    suspend fun findExisting(user: AuthUser): HouseholdInfo? = remote.findHousehold(user.uid)
+
+    /** Connects this phone to a household the user is already a member of. */
+    suspend fun reconnect(user: AuthUser, household: HouseholdInfo, mode: JoinMode): File? {
+        if (household.members.none { it.uid == user.uid }) throw HouseholdException("Kamu bukan anggota household ini")
+        if (sync.householdId() != null) throw HouseholdException("HP ini sudah tergabung di household")
+        val backupFile = if (localCounts().isEmpty) null else writeBackup()
+        connect(user, household.id, household.name, mode)
+        return backupFile
+    }
+
+    private suspend fun connect(user: AuthUser, householdId: String, householdName: String, mode: JoinMode) {
         if (mode == JoinMode.REPLACE) {
             db.withTransaction {
                 db.recordDao().clear()
@@ -86,10 +103,9 @@ class HouseholdService(
                 db.stockDao().clear()
             }
         }
-        sync.joinHousehold(invite.householdId, invite.householdName, user.uid, user.displayName)
+        sync.joinHousehold(householdId, householdName, user.uid, user.displayName)
         if (mode == JoinMode.MERGE) sync.uploadAll()
         runCatching { sync.syncOnce() }
-        return backupFile
     }
 
     /** Stops syncing; the data stays on this phone as a local copy. */

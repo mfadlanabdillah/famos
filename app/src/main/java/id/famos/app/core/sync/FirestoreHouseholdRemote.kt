@@ -112,6 +112,17 @@ class FirestoreHouseholdRemote(private val fs: FirebaseFirestore) : HouseholdRem
         awaitClose { reg.remove() }
     }
 
+    override suspend fun findHousehold(uid: String): HouseholdInfo? = online {
+        val snap = households.whereArrayContains("members", uid).limit(1).get(Source.SERVER).await()
+        snap.documents.firstOrNull()?.let { d ->
+            @Suppress("UNCHECKED_CAST")
+            val names = d.get("memberNames") as? Map<String, String> ?: emptyMap()
+            @Suppress("UNCHECKED_CAST")
+            val members = (d.get("members") as? List<String>).orEmpty()
+            HouseholdInfo(d.id, d.getString("name") ?: "Household", d.getString("ownerUid") ?: "", members.map { Member(it, names[it] ?: "Anggota") })
+        }
+    }
+
     private suspend fun <T> online(block: suspend () -> T): T = try {
         withTimeout(TIMEOUT_MS) { block() }
     } catch (e: TimeoutCancellationException) {

@@ -36,5 +36,7 @@ class FakeHouseholdRemote : HouseholdRemote {
         households.value += h.id to h.copy(members = h.members.filterNot { it.uid == uid })
     }
 
+    override suspend fun findHousehold(uid: String) = households.value.values.firstOrNull { h -> h.members.any { it.uid == uid } }
+
     override fun observeHousehold(householdId: String): Flow<HouseholdInfo?> = households.map { it[householdId] }
 }

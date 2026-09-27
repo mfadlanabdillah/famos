@@ -26,4 +26,7 @@ interface HouseholdRemote {
     suspend fun join(invite: InviteInfo, uid: String, displayName: String)
     suspend fun leave(householdId: String, uid: String)
     fun observeHousehold(householdId: String): Flow<HouseholdInfo?>
+
+    /** The household this user already belongs to (new phone or reinstall), if any. */
+    suspend fun findHousehold(uid: String): HouseholdInfo?
 }

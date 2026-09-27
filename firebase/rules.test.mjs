@@ -1,7 +1,7 @@
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { arrayUnion, doc, getDoc, getDocs, collection, setDoc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
+import { arrayUnion, doc, getDoc, getDocs, collection, query, where, setDoc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
 
 const DAY = 24 * 60 * 60 * 1000;
 let env;
@@ -48,6 +48,13 @@ describe('household data', () => {
     await assertFails(getDoc(doc(eve, 'households/h1/bills/b1')));
     await assertFails(setDoc(doc(eve, 'households/h1/bills/b2'), { name: 'x' }));
     await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'households/h1/bills/b1')));
+  });
+
+  test('member finds own household by query; others cannot query it', async () => {
+    const alice = user('alice');
+    const snap = await assertSucceeds(getDocs(query(collection(alice, 'households'), where('members', 'array-contains', 'alice'))));
+    if (snap.size !== 1) throw new Error(`expected 1 household, got ${snap.size}`);
+    await assertFails(getDocs(query(collection(user('eve'), 'households'), where('members', 'array-contains', 'alice'))));
   });
 
   test('unknown subcollection is denied even for members', async () => {
