@@ -1,0 +1,12 @@
+package id.famos.app.core.reminder
+
+import id.famos.app.core.domain.RefType
+import java.time.LocalDate
+
+data class DueItem(
+    val refType: RefType,
+    val refId: String,
+    val title: String,
+    val dueDate: LocalDate,
+    val amount: Long?,
+)
