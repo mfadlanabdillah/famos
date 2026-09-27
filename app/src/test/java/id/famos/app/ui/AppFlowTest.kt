@@ -70,7 +70,7 @@ class AppFlowTest {
         rule.onNodeWithText("Riwayat servis (0)").assertIsDisplayed()
 
         rule.onNodeWithContentDescription("Kembali").performClick()
-        rule.onNodeWithText("Pengaturan").performClick()
+        rule.onNodeWithText("Atur").performClick()
         waitForText("Jam notifikasi")
         rule.onNodeWithText("08:00").assertIsDisplayed()
     }
