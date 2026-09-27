@@ -296,7 +296,7 @@ private fun Hero(
     val count = rememberCountUp(needsAction.toLong())
     val current = expenses.lastOrNull()?.total ?: 0L
     val previous = expenses.getOrNull(expenses.size - 2)?.total ?: 0L
-    val change = ExpenseCalculator.change(current, previous)
+    val change = if (current > 0) ExpenseCalculator.change(current, previous) else null
     HeroCard(
         caption = "Status rumah",
         title = if (needsAction > 0) "$count perlu aksi" else "Semua aman",
@@ -308,7 +308,11 @@ private fun Hero(
             Spacer(Modifier.width(Spacing.l))
             Column(horizontalAlignment = Alignment.End) {
                 Text(MONTH_NAMES[today.monthValue - 1], color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                Text(formatRupiah(rememberCountUp(current)), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                if (current > 0) {
+                    Text(formatRupiah(rememberCountUp(current)), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                } else {
+                    Text("Belum ada pengeluaran", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall)
+                }
                 if (change != null) {
                     Text(
                         (if (change >= 0) "▲ " else "▼ ") + "${kotlin.math.abs(change)}% dari bulan lalu",

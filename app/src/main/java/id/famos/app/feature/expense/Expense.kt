@@ -41,7 +41,7 @@ import id.famos.app.core.di.AppContainer
 import id.famos.app.core.domain.ExpenseCalculator
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.ui.SectionHeader
-import id.famos.app.core.ui.components.CategoryChip
+import id.famos.app.core.ui.components.SegmentedControl
 import id.famos.app.core.ui.components.ExpenseChart
 import id.famos.app.core.ui.components.IllustratedEmpty
 import id.famos.app.core.ui.components.IllustrationKind
@@ -84,11 +84,7 @@ fun ExpenseScreen(onBack: () -> Unit) {
         if (records == null) return@Scaffold
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
-                Row(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    listOf(6, 12).forEach { n ->
-                        CategoryChip("$n bulan", colors.service.copy(fg = colors.primary), selected = range == n, onClick = { range = n })
-                    }
-                }
+                SegmentedControl(listOf(6 to "6 bulan", 12 to "12 bulan"), range, { range = it }, Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs))
             }
             if (months.all { it.total == 0L }) {
                 item {
@@ -105,7 +101,7 @@ fun ExpenseScreen(onBack: () -> Unit) {
                 InfoCard {
                     Text("${monthName(m.month)} ${m.month.year}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Text(formatRupiah(m.total), fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                    val change = prev?.let { ExpenseCalculator.change(m.total, it.total) }
+                    val change = prev?.takeIf { m.total > 0 }?.let { ExpenseCalculator.change(m.total, it.total) }
                     if (change != null) {
                         Text(
                             (if (change >= 0) "▲ " else "▼ ") + "${kotlin.math.abs(change)}% dari ${monthName(prev.month)}",
@@ -123,7 +119,9 @@ fun ExpenseScreen(onBack: () -> Unit) {
                 }
             }
             item { SectionHeader("${monthName(m.month).uppercase()} PER KATEGORI") }
-            val counts = records.orEmpty().filter { YearMonth.from(it.doneAt) == m.month }.groupingBy { it.refType }.eachCount()
+            val counts = records.orEmpty()
+                .filter { YearMonth.from(it.doneAt) == m.month && (it.amount ?: 0L) > 0 }
+                .groupingBy { it.refType }.eachCount()
             listOf(
                 Triple(RefType.BILL, "Tagihan", m.bills),
                 Triple(RefType.STOCK, "Stok", m.stock),
@@ -133,7 +131,7 @@ fun ExpenseScreen(onBack: () -> Unit) {
                     StatusCard(stripe = colors.category(type).fg) {
                         Column(Modifier.weight(1f)) {
                             Text(label, style = MaterialTheme.typography.titleMedium)
-                            Text("${counts[type] ?: 0} catatan", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(counts[type]?.let { "$it pembayaran" } ?: "Belum ada nominal", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                         Text(formatRupiah(total), style = MaterialTheme.typography.titleMedium)
                     }

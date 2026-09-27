@@ -90,9 +90,10 @@ class ScreenshotTour {
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText("Tagihan").performClick(); rule.waitForText("Internet")
         rule.onNodeWithText("Beranda").performClick(); rule.waitForText("perlu aksi")
-        rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performClick(); rule.waitForText("IPL Cluster"); shot("light-09-form-bayar")
+        rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performClick(); rule.waitForText("✓ Tandai lunas"); shot("light-09-form-bayar")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         runBlocking { ApplicationProvider.getApplicationContext<android.content.Context>().famosContainer.settings.setThemeMode(ThemeMode.DARK) }
+        rule.waitForText("Beranda")
         tour("dark-")
     }
 }

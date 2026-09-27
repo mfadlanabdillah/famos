@@ -65,13 +65,14 @@ fun StatusHeader(
     progressLabel: String? = null,
     progress: Float? = null,
     progressColor: Color = category.fg,
+    inset: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = FamosTheme.colors
     Surface(
         shape = RoundedCornerShape(Radius.m),
         color = colors.surface,
-        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs),
+        modifier = modifier.fillMaxWidth().padding(horizontal = if (inset) Spacing.m else 0.dp, vertical = Spacing.xs),
     ) {
         Column(
             Modifier

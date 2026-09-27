@@ -199,6 +199,7 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
                 status = if (vm.amount.isBlank()) (if (bill) "Rp0" else "Tanpa biaya") else "Rp${vm.amount}",
                 statusColor = FamosTheme.colors.onSurface,
                 sub = (if (bill) "Periode ${vm.dueLabel}" else "Jadwal ${vm.dueLabel}") + (late?.let { " · telat $it hari" } ?: ""),
+                inset = false,
             )
             DateField(if (bill) "Tanggal bayar" else "Tanggal servis", vm.doneAt, { vm.doneAt = it })
             FormTextField(

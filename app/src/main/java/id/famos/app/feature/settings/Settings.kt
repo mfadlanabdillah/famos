@@ -60,6 +60,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import id.famos.app.core.ui.components.SegmentedControl
 import id.famos.app.core.ui.components.SettingsGroup
 import id.famos.app.core.ui.components.SettingsRow
 import id.famos.app.core.ui.theme.Radius
@@ -172,27 +173,10 @@ fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite:
             AccountSection(onSignIn, onJoin, onInvite, onMessage = { snackbar.showSnackbar(it) })
 
             SectionHeader("TAMPILAN")
-            Row(
-                Modifier.padding(horizontal = Spacing.m).fillMaxWidth()
-                    .clip(RoundedCornerShape(Radius.m)).background(FamosTheme.colors.surface).padding(Spacing.xs),
-            ) {
-                listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap").forEach { (mode, label) ->
-                    val selected = s.themeMode == mode
-                    Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(Radius.s))
-                            .background(if (selected) FamosTheme.colors.primary else Color.Transparent)
-                            .clickable { vm.setThemeMode(mode) }
-                            .padding(vertical = Spacing.s),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) FamosTheme.colors.onPrimary else FamosTheme.colors.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
+            SegmentedControl(
+                listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap"),
+                s.themeMode, { vm.setThemeMode(it) }, Modifier.padding(horizontal = Spacing.m),
+            )
 
             AiSettingsSection()
 

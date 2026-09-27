@@ -15,18 +15,19 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 - Spec MVP: `docs/superpowers/specs/2026-09-27-famos-android-mvp-design.md`
 - Spec stok + design system: `docs/superpowers/specs/2026-09-27-famos-stock-and-design-system-design.md`
 - Spec analisis AI: `docs/superpowers/specs/2026-09-27-famos-ai-analysis-design.md`
+- Spec poles UI v0.5: `docs/superpowers/specs/2026-09-27-famos-ui-polish-design.md`
 - Spec sinkron household: `docs/superpowers/specs/2026-09-27-famos-household-sync-design.md`
 - Plan: `docs/superpowers/plans/`
 - PRD awal: `PRD.md` (v0.1; scope MVP direvisi di spec)
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.4.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.5.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.4.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.5.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 
@@ -62,6 +63,7 @@ Butuh JDK 21 dan Android SDK (platform 37, build-tools 36.1). Buat `local.proper
 ./gradlew testDebugUnitTest     # tes domain, Room + migrasi, backup, reminder, alur UI (Robolectric)
 ./gradlew assembleDebug         # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease       # butuh keystore.properties (lihat di bawah)
+./gradlew testDebugUnitTest --tests '*ScreenshotTour' -Pscreenshots   # PNG semua layar (terang+gelap) → app/build/screenshots
 ```
 
 ### Kunci rilis
