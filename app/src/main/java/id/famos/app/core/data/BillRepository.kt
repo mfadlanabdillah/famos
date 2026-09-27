@@ -1,0 +1,53 @@
+package id.famos.app.core.data
+
+import id.famos.app.core.db.BillEntity
+import id.famos.app.core.db.FamosDatabase
+import id.famos.app.core.db.RecordEntity
+import id.famos.app.core.domain.DueCalculator
+import id.famos.app.core.domain.RefType
+import kotlinx.coroutines.flow.Flow
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+
+class BillRepository(private val db: FamosDatabase, private val clock: Clock) {
+    private val dao = db.billDao()
+
+    fun observeAll(): Flow<List<BillEntity>> = dao.observeActive()
+    fun observe(id: String): Flow<BillEntity?> = dao.observe(id)
+    suspend fun get(id: String): BillEntity? = dao.get(id)
+
+    suspend fun activeDue(bill: BillEntity): LocalDate =
+        DueCalculator.billActiveDue(bill.firstDueDate, bill.intervalMonths, db.recordDao().paidPeriods(bill.id).toSet())
+
+    suspend fun save(bill: BillEntity) {
+        val existing = dao.get(bill.id)
+        val now = Instant.now(clock)
+        dao.upsert(bill.copy(createdAt = existing?.createdAt ?: now, updatedAt = now))
+    }
+
+    suspend fun softDelete(id: String) {
+        val bill = dao.get(id) ?: return
+        val now = Instant.now(clock)
+        dao.upsert(bill.copy(deletedAt = now, updatedAt = now))
+    }
+
+    /** Closes the active (earliest unpaid) cycle. */
+    suspend fun markPaid(id: String, doneAt: LocalDate, amount: Long?, note: String?, photoPath: String?) {
+        val bill = requireNotNull(dao.get(id)) { "Tagihan tidak ditemukan" }
+        val now = Instant.now(clock)
+        db.recordDao().upsert(
+            RecordEntity(
+                refType = RefType.BILL,
+                refId = id,
+                periodDueDate = activeDue(bill),
+                doneAt = doneAt,
+                amount = amount,
+                note = note,
+                photoPath = photoPath,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+    }
+}
