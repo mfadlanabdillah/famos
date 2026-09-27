@@ -29,6 +29,14 @@ class ReminderPlannerTest {
         assertEquals(listOf(a), selected)
     }
 
+    @Test fun perItemLeads() {
+        fun stock(id: String, offset: Long) =
+            DueItem(RefType.STOCK, id, "Stok $id", today.plusDays(offset), null, ReminderPlanner.STOCK_LEADS)
+        val items = listOf(stock("s7", 7), stock("s3", 3), stock("s1", 1), stock("s0", 0), stock("s-2", -2), item("b7", 7))
+        val selected = ReminderPlanner.select(items, today, emptySet()).map { it.refId }.toSet()
+        assertEquals(setOf("s3", "s1", "s0", "s-2", "b7"), selected)
+    }
+
     @Test fun bucketsSortedByDueDate() {
         val items = listOf(item("n5", 5), item("o1", -1), item("t", 0), item("n1", 1), item("o9", -9), item("far", 8))
         val b = bucket(items, today)

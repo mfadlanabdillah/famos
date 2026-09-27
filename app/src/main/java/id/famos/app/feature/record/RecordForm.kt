@@ -96,6 +96,7 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
                     currentKm = a.currentKm
                     km = a.currentKm?.toString().orEmpty()
                 }
+                RefType.STOCK -> error("Stok memakai lembar isi ulang, bukan form record")
             }
         }
     }
@@ -131,6 +132,7 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
             when (refType) {
                 RefType.BILL -> c.bills.markPaid(refId, doneAt, amountValue, noteValue, photoPath)
                 RefType.ASSET -> c.assets.completeService(refId, doneAt, kmValue, amountValue, noteValue, photoPath)
+                RefType.STOCK -> error("Stok memakai lembar isi ulang, bukan form record")
             }
             NotificationManagerCompat.from(c.context).cancel(refId.hashCode())
             photoPath = null

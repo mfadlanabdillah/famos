@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import id.famos.app.MainActivity
 import id.famos.app.R
+import id.famos.app.core.domain.RefType
 import id.famos.app.core.time.daysBetween
 import id.famos.app.core.ui.formatRupiah
 import java.time.LocalDate
@@ -91,10 +92,18 @@ class AndroidNotifier(private val context: Context) : Notifier {
 
         fun message(item: DueItem, today: LocalDate): String {
             val days = daysBetween(today, item.dueDate)
-            val status = when {
-                days == 0L -> "jatuh tempo hari ini"
-                days < 0 -> "telat ${-days} hari"
-                else -> "jatuh tempo $days hari lagi"
+            val status = if (item.refType == RefType.STOCK) {
+                when {
+                    days == 0L -> "diperkirakan habis hari ini"
+                    days < 0 -> "diperkirakan sudah habis ${-days} hari"
+                    else -> "diperkirakan habis $days hari lagi"
+                }
+            } else {
+                when {
+                    days == 0L -> "jatuh tempo hari ini"
+                    days < 0 -> "telat ${-days} hari"
+                    else -> "jatuh tempo $days hari lagi"
+                }
             }
             return status + (item.amount?.let { " — ${formatRupiah(it)}" } ?: "")
         }

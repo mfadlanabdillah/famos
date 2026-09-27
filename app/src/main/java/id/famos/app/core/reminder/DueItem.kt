@@ -9,4 +9,5 @@ data class DueItem(
     val title: String,
     val dueDate: LocalDate,
     val amount: Long?,
+    val leads: Set<Long> = ReminderPlanner.DEFAULT_LEADS,
 )

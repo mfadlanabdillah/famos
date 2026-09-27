@@ -48,7 +48,13 @@ private val TABS = listOf(
 data class DeepLink(val refType: RefType, val refId: String)
 
 private fun NavHostController.openItem(refType: RefType, refId: String) =
-    navigate(if (refType == RefType.ASSET) "asset/$refId" else "bill/$refId")
+    navigate(
+        when (refType) {
+            RefType.ASSET -> "asset/$refId"
+            RefType.BILL -> "bill/$refId"
+            RefType.STOCK -> "stock/$refId"
+        },
+    )
 
 @Composable
 fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
