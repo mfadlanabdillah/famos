@@ -1,27 +1,30 @@
 # FamOS
 
-Aplikasi Android pribadi untuk mencatat servis aset (kendaraan, alat rumah) dan tagihan rutin,
-dengan pengingat H-7, H-3, H-1, H0 pukul 08:00. Semua data lokal di HP, tanpa server.
+Aplikasi Android pribadi untuk mencatat servis aset (kendaraan, alat rumah), tagihan rutin, dan
+stok barang habis pakai (gas, galon, beras). Pengingat pukul 08:00: tagihan dan servis H-7, H-3, H-1, H0;
+stok H-3, H-1, dan saat diperkirakan habis (dihitung dari siklus isi ulang). Semua data lokal di HP,
+tanpa server. Tampilan terang, gelap, atau ikut sistem.
 
-- Spec: `docs/superpowers/specs/2026-09-27-famos-android-mvp-design.md`
-- Plan: `docs/superpowers/plans/2026-09-27-famos-android-mvp.md`
+- Spec MVP: `docs/superpowers/specs/2026-09-27-famos-android-mvp-design.md`
+- Spec stok + design system: `docs/superpowers/specs/2026-09-27-famos-stock-and-design-system-design.md`
+- Plan: `docs/superpowers/plans/`
 - PRD awal: `PRD.md` (v0.1; scope MVP direvisi di spec)
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.1.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.2.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.1.0.apk`.
+Via kabel: `adb install -r dist/famos-0.2.0.apk`. Update dari 0.1.0 menjaga semua data (migrasi database otomatis).
 
 ## Build
 
 Butuh JDK 21 dan Android SDK (platform 37, build-tools 36.1). Buat `local.properties` berisi `sdk.dir=...`.
 
 ```bash
-./gradlew testDebugUnitTest     # 38 tes: domain, Room, backup, reminder, alur UI (Robolectric)
+./gradlew testDebugUnitTest     # tes domain, Room + migrasi, backup, reminder, alur UI (Robolectric)
 ./gradlew assembleDebug         # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease       # butuh keystore.properties (lihat di bawah)
 ```
@@ -45,18 +48,21 @@ keyPassword=...
 
 ```
 app/src/main/java/id/famos/app/
-  core/domain     DueCalculator, Validation, RefType
+  core/domain     DueCalculator, StockCalculator, Validation, RefType
   core/db         Room entities, DAO, database (schema: app/schemas)
   core/data       Repository aset, tagihan, riwayat
   core/reminder   ReminderSource, ReminderPlanner, ReminderRunner, alarm, notifikasi, receiver
   core/backup     Ekspor/impor zip, backup otomatis mingguan
   core/photo      Simpan foto bukti (maks 5 MB, dikompres)
-  core/settings   DataStore
-  feature/*       Layar Compose: dashboard, asset, bill, record, settings, onboarding
+  core/settings   DataStore (jam notifikasi, tema, backup)
+  core/ui/theme   Design system: token warna terang/gelap, FamosColors, tipografi, spacing, radius
+  core/ui/components  HeroCard, StatusCard, CategoryChip, UsageBar, tombol, GradientFab
+  feature/*       Layar Compose: dashboard, asset, bill, stock, record, settings, onboarding
 ```
 
-Modul baru (daftar belanja, stok): tambah package `feature/<nama>`, entity + DAO baru, dan satu
-implementasi `ReminderSource` yang didaftarkan di `AppContainer`. Reminder engine tidak perlu diubah.
+Modul baru (mis. daftar belanja): tambah package `feature/<nama>`, entity + DAO + `Migration` baru, dan
+satu implementasi `ReminderSource` (dengan `leads` sendiri) yang didaftarkan di `AppContainer`.
+Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.colors`, tanpa hex langsung.
 
 ## Checklist uji manual di HP asli
 
@@ -70,3 +76,6 @@ implementasi `ReminderSource` yang didaftarkan di `AppContainer`. Reminder engin
 - [ ] Lampirkan foto > 5 MB: ditolak dengan pesan "Foto maksimal 5 MB".
 - [ ] Ekspor backup, hapus data aplikasi, impor: semua data dan foto kembali.
 - [ ] Pilih folder backup otomatis: file `famos-backup-YYYY-MM-DD.zip` muncul di folder.
+- [ ] Update dari 0.1.0 ke 0.2.0 di HP yang sudah berisi data: aset, tagihan, riwayat tetap ada.
+- [ ] Stok dengan "biasanya habis dalam 3 hari": notifikasi H-3 muncul keesokan pagi; "Tunda 3 hr" menunda.
+- [ ] Atur → Tampilan → Gelap/Terang/Ikuti sistem: semua layar terbaca di kedua mode.

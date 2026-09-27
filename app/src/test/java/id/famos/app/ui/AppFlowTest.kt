@@ -25,17 +25,14 @@ import org.robolectric.annotation.GraphicsMode
 class AppFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
-    private fun waitForText(text: String) = rule.waitUntil(5_000) {
-        rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-    }
+    private fun waitForText(text: String) = rule.waitForText(text)
 
     private fun input(label: String, value: String) {
         rule.onNode(hasSetTextAction() and hasText(label)).performScrollTo().performTextInput(value)
     }
 
     @Test fun addBillPayItAndAddAsset() {
-        waitForText("Mulai")
-        rule.onNodeWithText("Mulai").performScrollTo().performClick()
+        rule.passOnboarding()
 
         waitForText("Tidak ada yang mendesak.")
         rule.onNodeWithText("Tagihan").performClick()
