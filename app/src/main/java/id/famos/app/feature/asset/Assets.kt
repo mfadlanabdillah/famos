@@ -70,6 +70,15 @@ import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.feature.record.RecordRow
+import androidx.compose.foundation.layout.PaddingValues
+import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.GhostButton
+import id.famos.app.core.ui.components.GradientFab
+import id.famos.app.core.ui.components.InfoCard
+import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.StatusCard
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
@@ -107,27 +116,24 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val today = vm.today()
     Scaffold(
         topBar = { TopAppBar(title = { Text("Aset") }) },
-        floatingActionButton = { FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = "Tambah aset") } },
+        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah aset") },
     ) { padding ->
         val list = rows
         when {
             list == null -> Unit
             list.isEmpty() -> EmptyState("Belum ada aset.\nTambahkan motor, mobil, AC, atau mesin cuci.", Modifier.padding(padding))
-            else -> LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(top = Spacing.xs, bottom = 88.dp)) {
                 items(list, key = { it.asset.id }) { row ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { onOpen(row.asset.id) }.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(row.asset.type.icon(), contentDescription = row.asset.type.label(), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(16.dp))
+                    val colors = FamosTheme.colors
+                    StatusCard(stripe = colors.service.fg, onClick = { onOpen(row.asset.id) }) {
+                        CategoryBadge(colors.service, icon = row.asset.type.icon())
+                        Spacer(Modifier.width(Spacing.m))
                         Column(Modifier.weight(1f)) {
                             Text(row.asset.name, style = MaterialTheme.typography.titleMedium)
-                            Text("Servis berikutnya ${formatDate(row.due)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Servis berikutnya ${formatDate(row.due)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                         DueBadge(daysBetween(today, row.due))
                     }
-                    HorizontalDivider()
                 }
             }
         }
@@ -179,7 +185,7 @@ fun AssetDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onComp
         val due = vm.due(a)
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
-                Column(Modifier.padding(16.dp)) {
+                InfoCard {
                     LabeledValue("Tipe", a.type.label())
                     a.plate?.takeIf { it.isNotBlank() }?.let { LabeledValue("Plat nomor", it) }
                     LabeledValue("Servis terakhir", formatDate(a.lastServiceDate))
@@ -192,19 +198,13 @@ fun AssetDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onComp
                         DueBadge(daysBetween(vm.today(), due))
                     }
                     if (DueCalculator.kmDue(a.currentKm, a.lastServiceKm, a.intervalKm)) {
-                        Text("Batas km servis sudah tercapai.", color = MaterialTheme.colorScheme.error)
+                        Text("Batas km servis sudah tercapai.", color = FamosTheme.colors.statusOverdue)
                     }
                     a.note?.takeIf { it.isNotBlank() }?.let { LabeledValue("Catatan", it) }
                     Spacer(Modifier.padding(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onComplete) { Text("Servis selesai") }
-                        if (a.type == AssetType.VEHICLE) {
-                            OutlinedButton(onClick = { kmDialog = true }) {
-                                Icon(Icons.Default.Speed, contentDescription = null)
-                                Spacer(Modifier.width(8.dp))
-                                Text("Update km")
-                            }
-                        }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                        PrimaryButton("Servis selesai", onComplete)
+                        if (a.type == AssetType.VEHICLE) GhostButton("Update km", { kmDialog = true })
                     }
                 }
             }
@@ -344,7 +344,7 @@ fun AssetFormScreen(id: String?, onBack: () -> Unit) {
                 FormTextField(f.intervalKm, { vm.update(f.copy(intervalKm = it)) }, "Interval servis km (opsional)", f.errors["intervalKm"], number = true)
             }
             FormTextField(f.note, { vm.update(f.copy(note = it)) }, "Catatan (opsional)", singleLine = false)
-            Button(onClick = { vm.save(onBack) }, modifier = Modifier.fillMaxWidth()) { Text("Simpan") }
+            PrimaryButton("Simpan", { vm.save(onBack) }, Modifier.fillMaxWidth())
         }
     }
 }

@@ -33,6 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import id.famos.app.famosContainer
+import id.famos.app.core.ui.components.GhostButton
+import id.famos.app.core.ui.components.HeroCard
+import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.theme.FamosTheme
 
 @Composable
 fun OnboardingScreen(onDone: () -> Unit) {
@@ -45,19 +49,21 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Icon(Icons.Default.NotificationsActive, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text("Selamat datang di FamOS", style = MaterialTheme.typography.headlineMedium)
+            HeroCard(
+                caption = "FamOS",
+                title = "Selamat datang",
+                subtitle = "Tagihan, servis, dan stok rumah di satu tempat.",
+            )
             Text(
-                "Catat servis kendaraan dan alat rumah, serta tagihan rutin. " +
-                    "FamOS mengingatkan H-7, H-3, H-1, dan pada hari jatuh tempo pukul 08:00. " +
-                    "Semua data tersimpan di HP ini, tanpa internet.",
+                "FamOS mengingatkan sebelum jatuh tempo pukul 08:00: tagihan dan servis H-7, H-3, H-1, " +
+                    "stok H-3, H-1, dan saat diperkirakan habis. Semua data tersimpan di HP ini, tanpa internet.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text("1. Izinkan notifikasi", style = MaterialTheme.typography.titleMedium)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifGranted) {
-                Button(onClick = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Izinkan notifikasi") }
+                PrimaryButton("Izinkan notifikasi", { permission.launch(Manifest.permission.POST_NOTIFICATIONS) })
             } else {
-                Text("Notifikasi sudah aktif.", color = MaterialTheme.colorScheme.primary)
+                Text("Notifikasi sudah aktif.", color = FamosTheme.colors.statusOk)
             }
             Text("2. Matikan optimasi baterai", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -65,11 +71,9 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     "Pilih FamOS lalu set ke \"Tidak dibatasi\" dan aktifkan \"Mulai otomatis\" jika ada.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
-                Text("Buka pengaturan baterai")
-            }
+            GhostButton("Buka pengaturan baterai", { context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) })
             Spacer(Modifier.height(8.dp))
-            Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Mulai") }
+            PrimaryButton("Mulai", onDone, Modifier.fillMaxWidth())
         }
     }
 }

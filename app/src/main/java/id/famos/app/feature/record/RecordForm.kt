@@ -58,6 +58,7 @@ import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
+import id.famos.app.core.ui.components.PrimaryButton
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -215,7 +216,7 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
                     }
                 }
             }
-            Button(onClick = { vm.save(onBack) }, enabled = !vm.saving, modifier = Modifier.fillMaxWidth()) { Text("Simpan") }
+            PrimaryButton("Simpan", { vm.save(onBack) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
         }
     }
 }

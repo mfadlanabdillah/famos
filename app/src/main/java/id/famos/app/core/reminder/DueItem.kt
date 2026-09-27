@@ -10,4 +10,6 @@ data class DueItem(
     val dueDate: LocalDate,
     val amount: Long?,
     val leads: Set<Long> = ReminderPlanner.DEFAULT_LEADS,
+    /** Emoji shown for items that have one (stock). */
+    val icon: String? = null,
 )

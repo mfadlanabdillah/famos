@@ -51,10 +51,10 @@ class AppFlowTest {
 
         waitForText("Rp350.000")
         rule.onNodeWithText("Beranda").performClick()
-        waitForText("Hari ini (1)")
+        waitForText("HARI INI (1)")
         rule.onNodeWithText("Listrik").assertIsDisplayed()
 
-        rule.onNodeWithText("Selesai").performClick()
+        rule.onNodeWithText("Lunas").performScrollTo().performClick()
         waitForText("Bayar Listrik")
         rule.onNodeWithText("Simpan").performScrollTo().performClick()
         waitForText("Tidak ada yang mendesak.")

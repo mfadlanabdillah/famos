@@ -1,5 +1,6 @@
 package id.famos.app.core.reminder
 
+import id.famos.app.core.domain.RefType
 import id.famos.app.core.time.daysBetween
 import java.time.LocalDate
 
@@ -34,3 +35,26 @@ fun bucket(items: List<DueItem>, today: LocalDate): DashboardBuckets {
         next7 = sorted.filter { daysBetween(today, it.dueDate) in 1..7 },
     )
 }
+
+data class DashboardSummary(
+    val needsAction: Int,
+    val billTotal: Long,
+    val categoryCounts: Map<RefType, Int>,
+)
+
+/** Hero card numbers: items overdue or due today, bill amounts due within 7 days (incl. overdue), counts per category. */
+fun summarize(b: DashboardBuckets): DashboardSummary {
+    val all = b.overdue + b.today + b.next7
+    return DashboardSummary(
+        needsAction = b.overdue.size + b.today.size,
+        billTotal = all.filter { it.refType == RefType.BILL }.sumOf { it.amount ?: 0L },
+        categoryCounts = all.groupingBy { it.refType }.eachCount(),
+    )
+}
+
+fun DashboardBuckets.filter(type: RefType?): DashboardBuckets =
+    if (type == null) this else DashboardBuckets(
+        overdue.filter { it.refType == type },
+        today.filter { it.refType == type },
+        next7.filter { it.refType == type },
+    )

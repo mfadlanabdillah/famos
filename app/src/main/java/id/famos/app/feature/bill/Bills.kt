@@ -60,6 +60,15 @@ import id.famos.app.core.ui.formatRupiah
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
 import id.famos.app.feature.record.RecordRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.GradientFab
+import id.famos.app.core.ui.components.InfoCard
+import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.StatusCard
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -96,28 +105,29 @@ fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val today = vm.today()
     Scaffold(
         topBar = { TopAppBar(title = { Text("Tagihan") }) },
-        floatingActionButton = { FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = "Tambah tagihan") } },
+        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah tagihan") },
     ) { padding ->
         val list = rows
         when {
             list == null -> Unit
             list.isEmpty() -> EmptyState("Belum ada tagihan.\nTambahkan IPL, listrik, cicilan, atau pajak.", Modifier.padding(padding))
-            else -> LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(top = Spacing.xs, bottom = 88.dp)) {
                 items(list, key = { it.bill.id }) { row ->
-                    Row(Modifier.fillMaxWidth().clickable { onOpen(row.bill.id) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(16.dp))
+                    val colors = FamosTheme.colors
+                    StatusCard(stripe = colors.bill.fg, onClick = { onOpen(row.bill.id) }) {
+                        CategoryBadge(colors.bill, icon = Icons.AutoMirrored.Filled.ReceiptLong)
+                        Spacer(Modifier.width(Spacing.m))
                         Column(Modifier.weight(1f)) {
                             Text(row.bill.name, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                "${formatRupiah(row.bill.amount)} · ${formatDate(row.due)}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                "${formatRupiah(row.bill.amount)} · ${intervalLabel(row.bill.intervalMonths)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
                             )
+                            Text(formatDate(row.due), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                         }
                         DueBadge(daysBetween(today, row.due))
                     }
-                    HorizontalDivider()
                 }
             }
         }
@@ -156,7 +166,7 @@ fun BillDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onPay: 
         val due = vm.due(b, records)
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
-                Column(Modifier.padding(16.dp)) {
+                InfoCard {
                     LabeledValue("Nominal", formatRupiah(b.amount))
                     LabeledValue("Frekuensi", intervalLabel(b.intervalMonths))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -168,7 +178,7 @@ fun BillDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onPay: 
                     b.penaltyNote?.let { LabeledValue("Denda", it) }
                     b.note?.let { LabeledValue("Catatan", it) }
                     Spacer(Modifier.padding(4.dp))
-                    Button(onClick = onPay) { Text("Tandai lunas (${formatDate(due)})") }
+                    PrimaryButton("Tandai lunas (${formatDate(due)})", onPay)
                 }
             }
             item { SectionHeader("Riwayat pembayaran", records.size) }
@@ -272,7 +282,7 @@ fun BillFormScreen(id: String?, onBack: () -> Unit) {
             FormTextField(f.accountRef, { vm.update(f.copy(accountRef = it)) }, "Rekening / ID pelanggan (opsional)")
             FormTextField(f.penaltyNote, { vm.update(f.copy(penaltyNote = it)) }, "Catatan denda (opsional)")
             FormTextField(f.note, { vm.update(f.copy(note = it)) }, "Catatan (opsional)", singleLine = false)
-            Button(onClick = { vm.save(onBack) }, modifier = Modifier.fillMaxWidth()) { Text("Simpan") }
+            PrimaryButton("Simpan", { vm.save(onBack) }, Modifier.fillMaxWidth())
         }
     }
 }

@@ -53,6 +53,13 @@ import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
+import id.famos.app.core.settings.ThemeMode
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Spacing
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -71,6 +78,8 @@ fun formatInstant(instant: Instant?): String = instant?.atZone(ZoneId.systemDefa
 
 class SettingsViewModel(val c: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppSettings())
+
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { c.settings.setThemeMode(mode) }
 
     fun setNotifyTime(time: LocalTime) = viewModelScope.launch {
         c.settings.setNotifyTime(time)
@@ -150,7 +159,23 @@ fun SettingsScreen() {
 
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
-            SectionHeader("Pengingat")
+            SectionHeader("TAMPILAN")
+            Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap").forEach { (mode, label) ->
+                    FilterChip(
+                        selected = s.themeMode == mode,
+                        onClick = { vm.setThemeMode(mode) },
+                        label = { Text(label) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = FamosTheme.colors.primary,
+                            selectedLabelColor = FamosTheme.colors.onPrimary,
+                        ),
+                    )
+                }
+            }
+            HorizontalDivider()
+
+            SectionHeader("PENGINGAT")
             Item("Jam notifikasi", s.notifyTime.format(TIME)) { timeDialog = true }
             Item("Uji notifikasi", "Kirim notifikasi contoh sekarang") { vm.testNotification() }
             Item("Optimasi baterai", "Buka pengaturan baterai agar pengingat tidak dimatikan sistem (penting di Xiaomi, Oppo, Vivo)") {
@@ -158,7 +183,7 @@ fun SettingsScreen() {
             }
             HorizontalDivider()
 
-            SectionHeader("Backup")
+            SectionHeader("BACKUP")
             Item("Ekspor backup", "Simpan semua data dan foto ke file .zip") {
                 exportLauncher.launch("famos-backup-${LocalDate.now()}.zip")
             }
@@ -175,7 +200,7 @@ fun SettingsScreen() {
             }
             HorizontalDivider()
 
-            SectionHeader("Diagnostik")
+            SectionHeader("DIAGNOSTIK")
             Info("Run terakhir", formatInstant(s.lastRunAt))
             Info("Run berikutnya", formatInstant(s.nextRunAt))
             Info("Izin notifikasi", if (canNotify) "Aktif" else "Mati")

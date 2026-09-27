@@ -4,37 +4,38 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -45,14 +46,26 @@ import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DashboardBuckets
 import id.famos.app.core.reminder.DueItem
 import id.famos.app.core.reminder.bucket
+import id.famos.app.core.reminder.filter
+import id.famos.app.core.reminder.summarize
 import id.famos.app.core.time.daysBetween
 import id.famos.app.core.ui.DueBadge
 import id.famos.app.core.ui.EmptyState
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.WarningBanner
+import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.CategoryChip
+import id.famos.app.core.ui.components.HeroCard
+import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.StatusCard
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatRupiah
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Spacing
+import id.famos.app.feature.stock.StockActionHost
+import id.famos.app.feature.stock.StockActionState
+import id.famos.app.feature.stock.StockTarget
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,6 +74,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+
+private val DAY_NAMES = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
 
 data class DashboardState(
     val today: LocalDate,
@@ -74,8 +89,9 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
     private val refresh = MutableStateFlow(0)
 
     val state: StateFlow<DashboardState> = combine(
-        c.assets.observeAll(), c.bills.observeAll(), c.db.recordDao().observeActive(), c.settings.settings, refresh,
-    ) { _, _, _, settings, _ -> settings.lastAutoBackupError }
+        combine(c.assets.observeAll(), c.bills.observeAll(), c.stock.observeAll()) { _, _, _ -> Unit },
+        c.db.recordDao().observeActive(), c.settings.settings, refresh,
+    ) { _, _, settings, _ -> settings.lastAutoBackupError }
         .mapLatest { backupError ->
             val today = LocalDate.now(c.clock)
             DashboardState(today, bucket(c.reminderRunner.dashboardItems(), today), backupError)
@@ -93,7 +109,18 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
     fun canNotify() = c.notifier.canPost()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private fun RefType.label() = when (this) {
+    RefType.BILL -> "Tagihan"
+    RefType.STOCK -> "Stok"
+    RefType.ASSET -> "Servis"
+}
+
+private fun RefType.actionLabel() = when (this) {
+    RefType.BILL -> "Lunas"
+    RefType.STOCK -> "Isi"
+    RefType.ASSET -> "Selesai"
+}
+
 @Composable
 fun DashboardScreen(
     onOpen: (DueItem) -> Unit,
@@ -103,6 +130,9 @@ fun DashboardScreen(
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val stockActions = remember { StockActionState() }
+    var filter by rememberSaveable { mutableStateOf<RefType?>(null) }
     var resumeTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         resumeTick++
@@ -110,9 +140,42 @@ fun DashboardScreen(
     }
     val canNotify = remember(resumeTick) { vm.canNotify() }
     val canExact = remember(resumeTick) { vm.canExact() }
+    val summary = summarize(state.buckets)
+    val shown = state.buckets.filter(filter)
+    val complete: (DueItem) -> Unit = { item ->
+        if (item.refType == RefType.STOCK) stockActions.refillFor = StockTarget(item.refId, item.title) else onComplete(item)
+    }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Beranda") }) }) { padding ->
-        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+            contentPadding = PaddingValues(bottom = Spacing.l),
+        ) {
+            item {
+                val t = state.today
+                HeroCard(
+                    caption = "Status rumah · ${DAY_NAMES[t.dayOfWeek.value - 1]}, ${formatDate(t)}",
+                    title = if (summary.needsAction > 0) "${summary.needsAction} perlu aksi" else "Semua aman",
+                    subtitle = if (summary.billTotal > 0) "${formatRupiah(summary.billTotal)} tagihan 7 hari ke depan" else "Tidak ada tagihan 7 hari ke depan",
+                    modifier = Modifier.padding(Spacing.m),
+                )
+            }
+            if (summary.categoryCounts.isNotEmpty()) item {
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m, vertical = Spacing.xs),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                ) {
+                    listOf(RefType.BILL, RefType.STOCK, RefType.ASSET).forEach { type ->
+                        val count = summary.categoryCounts[type] ?: return@forEach
+                        CategoryChip(
+                            "${type.label()} $count",
+                            FamosTheme.colors.category(type),
+                            selected = filter == type,
+                            onClick = { filter = if (filter == type) null else type },
+                        )
+                    }
+                }
+            }
             if (!canNotify) item {
                 WarningBanner("Notifikasi mati. Pengingat tidak akan muncul.", "Aktifkan") {
                     context.startActivity(
@@ -128,17 +191,17 @@ fun DashboardScreen(
                 }
             }
             state.backupError?.let { error ->
-                item { WarningBanner("Backup otomatis gagal: $error", "Pengaturan", onOpenSettings) }
+                item { WarningBanner("Backup otomatis gagal: $error", "Atur", onOpenSettings) }
             }
-            val b = state.buckets
-            if (!state.loading && b.count == 0) {
-                item { EmptyState("Tidak ada yang mendesak.\nSemua aman untuk 7 hari ke depan.") }
+            if (!state.loading && shown.count == 0) {
+                item { EmptyState("Tidak ada yang mendesak.\nSemua aman untuk 7 hari ke depan.", Modifier.padding(top = Spacing.xl)) }
             }
-            section("Telat", b.overdue, state.today, onOpen, onComplete)
-            section("Hari ini", b.today, state.today, onOpen, onComplete)
-            section("7 hari ke depan", b.next7, state.today, onOpen, onComplete)
+            section("Telat", shown.overdue, state.today, onOpen, complete)
+            section("Hari ini", shown.today, state.today, onOpen, complete)
+            section("7 hari ke depan", shown.next7, state.today, onOpen, complete)
         }
     }
+    StockActionHost(stockActions, snackbar)
 }
 
 private fun LazyListScope.section(
@@ -149,34 +212,33 @@ private fun LazyListScope.section(
     onComplete: (DueItem) -> Unit,
 ) {
     if (items.isEmpty()) return
-    item(key = "h-$title") { SectionHeader(title, items.size) }
-    items(items, key = { "$title-${it.refId}" }) { item ->
-        DueRow(item, today, onOpen, onComplete)
-        HorizontalDivider()
-    }
+    item(key = "h-$title") { SectionHeader(title.uppercase(), items.size) }
+    items(items, key = { "$title-${it.refId}" }) { item -> DueRow(item, today, onOpen, onComplete) }
 }
 
 @Composable
 private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, onComplete: (DueItem) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable { onOpen(item) }.padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            if (item.refType == RefType.ASSET) Icons.Default.Build else Icons.Default.ReceiptLong,
-            contentDescription = if (item.refType == RefType.ASSET) "Aset" else "Tagihan",
-            tint = MaterialTheme.colorScheme.primary,
+    val category = FamosTheme.colors.category(item.refType)
+    StatusCard(stripe = category.fg, onClick = { onOpen(item) }) {
+        CategoryBadge(
+            category,
+            icon = when (item.refType) {
+                RefType.ASSET -> Icons.Default.Build
+                RefType.BILL -> Icons.AutoMirrored.Filled.ReceiptLong
+                RefType.STOCK -> null
+            },
+            emoji = if (item.refType == RefType.STOCK) item.icon ?: "📦" else null,
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
             Text(item.title, style = MaterialTheme.typography.titleMedium)
             Text(
                 formatDate(item.dueDate) + (item.amount?.let { " · ${formatRupiah(it)}" } ?: ""),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                color = FamosTheme.colors.onSurfaceVariant,
             )
             DueBadge(daysBetween(today, item.dueDate))
         }
-        FilledTonalButton(onClick = { onComplete(item) }) { Text("Selesai") }
+        PrimaryButton(item.refType.actionLabel(), { onComplete(item) })
     }
 }

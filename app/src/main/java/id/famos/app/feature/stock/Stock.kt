@@ -124,10 +124,14 @@ class StockListViewModel(private val c: AppContainer) : ViewModel() {
     fun today(): LocalDate = c.stock.today()
 }
 
+data class StockTarget(val id: String, val name: String)
+
+fun StockItemEntity.target() = StockTarget(id, name)
+
 /** Holds which item's refill sheet or snooze dialog is open and runs the action. */
 class StockActionState {
-    var refillFor by mutableStateOf<StockItemEntity?>(null)
-    var snoozeFor by mutableStateOf<StockItemEntity?>(null)
+    var refillFor by mutableStateOf<StockTarget?>(null)
+    var snoozeFor by mutableStateOf<StockTarget?>(null)
 }
 
 @Composable
@@ -173,9 +177,9 @@ fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
                     StockCard(
                         row, today,
                         onOpen = { onOpen(row.item.id) },
-                        onRefill = { actionState.refillFor = row.item },
+                        onRefill = { actionState.refillFor = row.item.target() },
                         onSnooze = { scope.launch { snackbar.showSnackbar(actions.snooze(row.item.id, 3)) } },
-                        onSnoozeChoose = { actionState.snoozeFor = row.item },
+                        onSnoozeChoose = { actionState.snoozeFor = row.item.target() },
                     )
                 }
             }
@@ -308,8 +312,8 @@ fun StockDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit) {
                     it.snoozedUntil?.takeIf { s -> s > status.estimatedEmpty }?.let { s -> LabeledValue("Ditunda sampai", formatDate(s)) }
                     it.note?.let { n -> LabeledValue("Catatan", n) }
                     Row(Modifier.padding(top = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        PrimaryButton("Isi ulang", { actionState.refillFor = it })
-                        if (status.level == UsageLevel.EMPTY) GhostButton("Masih ada", { actionState.snoozeFor = it })
+                        PrimaryButton("Isi ulang", { actionState.refillFor = it.target() })
+                        if (status.level == UsageLevel.EMPTY) GhostButton("Masih ada", { actionState.snoozeFor = it.target() })
                     }
                 }
             }
