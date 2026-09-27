@@ -6,7 +6,7 @@ import id.famos.app.core.di.AppContainer
 import id.famos.app.core.reminder.ReminderSafetyWorker
 import kotlinx.coroutines.launch
 
-class FamosApp : Application() {
+open class FamosApp : Application() {
     lateinit var container: AppContainer
         private set
 

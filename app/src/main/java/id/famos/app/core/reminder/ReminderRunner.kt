@@ -3,6 +3,8 @@ package id.famos.app.core.reminder
 import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.NotificationLogEntity
 import id.famos.app.core.settings.SettingsStore
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
@@ -25,13 +27,13 @@ class ReminderRunner(
      * yet and the notify time has passed (catch-up). The notification log prevents duplicates.
      * Returns the number of notifications posted.
      */
-    suspend fun runIfDue(force: Boolean = false): Int {
+    suspend fun runIfDue(force: Boolean = false): Int = lock.withLock {
         val now = ZonedDateTime.now(clock)
         val today = now.toLocalDate()
         val s = settings.current()
         if (!force) {
             val alreadyRan = s.lastRunDate != null && s.lastRunDate >= today
-            if (alreadyRan || now.toLocalTime() < s.notifyTime) return 0
+            if (alreadyRan || now.toLocalTime() < s.notifyTime) return@withLock 0
         }
         val items = sources.flatMap { it.dueItems() }
         val logDao = db.notificationLogDao()
@@ -41,12 +43,15 @@ class ReminderRunner(
         selected.forEach { logDao.insert(NotificationLogEntity(it.refId, it.dueDate, today)) }
         logDao.prune(today.minusDays(60))
         settings.markRun(today, Instant.now(clock))
-        return selected.size
+        selected.size
     }
 
     suspend fun dashboardItems(): List<DueItem> = sources.flatMap { it.dueItems() }
 
     companion object {
+        /** Process-wide: the alarm receiver, boot receiver and app start may run concurrently. */
+        private val lock = Mutex()
+
         fun nextTrigger(now: ZonedDateTime, notifyTime: LocalTime): ZonedDateTime {
             val candidate = now.toLocalDate().atTime(notifyTime).atZone(now.zone)
             return if (candidate.isAfter(now)) candidate else candidate.plusDays(1)
