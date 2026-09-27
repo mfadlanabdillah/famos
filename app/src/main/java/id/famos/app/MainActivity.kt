@@ -13,6 +13,10 @@ import androidx.compose.runtime.setValue
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.settings.ThemeMode
 import id.famos.app.core.ui.theme.FamosTheme
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import id.famos.app.core.ui.NavMotion
+import id.famos.app.core.ui.rememberAnimationsEnabled
 import id.famos.app.feature.onboarding.OnboardingScreen
 import kotlinx.coroutines.launch
 
@@ -29,15 +33,21 @@ class MainActivity : ComponentActivity() {
             FamosTheme(settings?.themeMode ?: ThemeMode.SYSTEM) {
                 val scope = rememberCoroutineScope()
                 val s = settings ?: return@FamosTheme
-                if (!s.onboardingDone) {
-                    OnboardingScreen(onDone = {
-                        scope.launch {
-                            container.settings.setOnboardingDone()
-                            container.alarmScheduler.scheduleNext()
-                        }
-                    })
-                } else {
-                    FamosNav(deepLink, onDeepLinkHandled = { deepLink = null })
+                Crossfade(
+                    targetState = s.onboardingDone,
+                    animationSpec = tween(if (rememberAnimationsEnabled()) NavMotion.FADE_THROUGH_MS else 0),
+                    label = "onboarding",
+                ) { done ->
+                    if (!done) {
+                        OnboardingScreen(onDone = {
+                            scope.launch {
+                                container.settings.setOnboardingDone()
+                                container.alarmScheduler.scheduleNext()
+                            }
+                        })
+                    } else {
+                        FamosNav(deepLink, onDeepLinkHandled = { deepLink = null })
+                    }
                 }
             }
         }

@@ -11,6 +11,18 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.navigation.NavBackStackEntry
+import id.famos.app.core.ui.NavMotion
+import id.famos.app.core.ui.rememberAnimationsEnabled
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.feature.expense.ExpenseScreen
 import androidx.compose.material3.Scaffold
@@ -74,6 +86,10 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val showBar = TABS.any { it.route == route }
+    val animations = rememberAnimationsEnabled()
+    val tabRoutes = remember { TABS.map { it.route }.toSet() }
+    fun AnimatedContentTransitionScope<NavBackStackEntry>.motion() =
+        NavMotion.kind(initialState.destination.route, targetState.destination.route, tabRoutes, animations)
 
     LaunchedEffect(deepLink) {
         if (deepLink != null) {
@@ -84,30 +100,44 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
 
     Scaffold(
         bottomBar = {
-            if (showBar) NavigationBar(containerColor = FamosTheme.colors.surface) {
-                TABS.forEach { tab ->
-                    NavigationBarItem(
-                        selected = route == tab.route,
-                        onClick = {
-                            nav.navigate(tab.route) {
-                                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(tab.icon, contentDescription = null) },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = FamosTheme.colors.onPrimary,
-                            selectedTextColor = FamosTheme.colors.primary,
-                            indicatorColor = FamosTheme.colors.primary,
-                        ),
-                    )
+            AnimatedVisibility(
+                visible = showBar,
+                enter = expandVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), expandFrom = Alignment.Top) + fadeIn(tween(if (animations) NavMotion.DEPTH_MS else 0)),
+                exit = shrinkVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), shrinkTowards = Alignment.Top) + fadeOut(tween(if (animations) NavMotion.DEPTH_MS else 0)),
+            ) {
+                NavigationBar(containerColor = FamosTheme.colors.surface) {
+                    TABS.forEach { tab ->
+                        NavigationBarItem(
+                            selected = route == tab.route,
+                            onClick = {
+                                nav.navigate(tab.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(tab.icon, contentDescription = null) },
+                            label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = FamosTheme.colors.onPrimary,
+                                selectedTextColor = FamosTheme.colors.primary,
+                                indicatorColor = FamosTheme.colors.primary,
+                            ),
+                        )
+                    }
                 }
             }
         },
     ) { padding ->
-        NavHost(nav, startDestination = "dashboard", modifier = Modifier.padding(bottom = padding.calculateBottomPadding())) {
+        NavHost(
+            nav,
+            startDestination = "dashboard",
+            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+            enterTransition = { NavMotion.enter(motion(), pop = false) },
+            exitTransition = { NavMotion.exit(motion(), pop = false) },
+            popEnterTransition = { NavMotion.enter(motion(), pop = true) },
+            popExitTransition = { NavMotion.exit(motion(), pop = true) },
+        ) {
             composable("dashboard") {
                 DashboardScreen(
                     onOpen = { item: DueItem -> nav.openItem(item.refType, item.refId) },
