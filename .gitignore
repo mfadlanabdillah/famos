@@ -9,3 +9,4 @@ captures/
 !debug.keystore
 keystore.properties
 dist/
+.superpowers/
