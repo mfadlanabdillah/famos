@@ -10,7 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [AssetEntity::class, BillEntity::class, RecordEntity::class, NotificationLogEntity::class, StockItemEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -36,7 +36,20 @@ abstract class FamosDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2)
+        /** v3: household sync metadata. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf("assets", "bills", "stock_items", "records").forEach { table ->
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `updatedBy` TEXT")
+                    db.execSQL("ALTER TABLE `$table` ADD COLUMN `updatedByName` TEXT")
+                }
+                db.execSQL("ALTER TABLE `records` ADD COLUMN `hasPhoto` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `records` ADD COLUMN `photoOwnerName` TEXT")
+                db.execSQL("UPDATE `records` SET `hasPhoto` = 1 WHERE `photoPath` IS NOT NULL")
+            }
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
         // Add an explicit Migration for every schema version increase.
         // Never use fallbackToDestructiveMigration: it deletes user data.

@@ -1,5 +1,6 @@
 package id.famos.app.core.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -29,6 +30,8 @@ data class AssetEntity(
     @Contextual val createdAt: Instant,
     @Contextual val updatedAt: Instant,
     @Contextual val deletedAt: Instant? = null,
+    val updatedBy: String? = null,
+    val updatedByName: String? = null,
 )
 
 @Serializable
@@ -45,6 +48,8 @@ data class BillEntity(
     @Contextual val createdAt: Instant,
     @Contextual val updatedAt: Instant,
     @Contextual val deletedAt: Instant? = null,
+    val updatedBy: String? = null,
+    val updatedByName: String? = null,
 )
 
 @Serializable
@@ -62,6 +67,10 @@ data class RecordEntity(
     @Contextual val createdAt: Instant,
     @Contextual val updatedAt: Instant,
     @Contextual val deletedAt: Instant? = null,
+    val updatedBy: String? = null,
+    val updatedByName: String? = null,
+    @ColumnInfo(defaultValue = "0") val hasPhoto: Boolean = false,
+    val photoOwnerName: String? = null,
 )
 
 @Serializable
@@ -77,6 +86,8 @@ data class StockItemEntity(
     @Contextual val createdAt: Instant,
     @Contextual val updatedAt: Instant,
     @Contextual val deletedAt: Instant? = null,
+    val updatedBy: String? = null,
+    val updatedByName: String? = null,
 )
 
 @Entity(
