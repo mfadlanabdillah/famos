@@ -1,0 +1,55 @@
+package id.famos.app.core.reminder
+
+import id.famos.app.core.db.FamosDatabase
+import id.famos.app.core.db.NotificationLogEntity
+import id.famos.app.core.settings.SettingsStore
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZonedDateTime
+
+fun interface Notifier {
+    fun post(items: List<DueItem>, today: LocalDate)
+}
+
+class ReminderRunner(
+    private val sources: List<ReminderSource>,
+    private val db: FamosDatabase,
+    private val notifier: Notifier,
+    private val settings: SettingsStore,
+    private val clock: Clock,
+) {
+    /**
+     * Posts today's reminders. Without [force] it only runs when today's run has not happened
+     * yet and the notify time has passed (catch-up). The notification log prevents duplicates.
+     * Returns the number of notifications posted.
+     */
+    suspend fun runIfDue(force: Boolean = false): Int {
+        val now = ZonedDateTime.now(clock)
+        val today = now.toLocalDate()
+        val s = settings.current()
+        if (!force) {
+            val alreadyRan = s.lastRunDate != null && s.lastRunDate >= today
+            if (alreadyRan || now.toLocalTime() < s.notifyTime) return 0
+        }
+        val items = sources.flatMap { it.dueItems() }
+        val logDao = db.notificationLogDao()
+        val fired = logDao.firedOn(today).map { it.refId to it.dueDate }.toSet()
+        val selected = ReminderPlanner.select(items, today, fired)
+        if (selected.isNotEmpty()) notifier.post(selected, today)
+        selected.forEach { logDao.insert(NotificationLogEntity(it.refId, it.dueDate, today)) }
+        logDao.prune(today.minusDays(60))
+        settings.markRun(today, Instant.now(clock))
+        return selected.size
+    }
+
+    suspend fun dashboardItems(): List<DueItem> = sources.flatMap { it.dueItems() }
+
+    companion object {
+        fun nextTrigger(now: ZonedDateTime, notifyTime: LocalTime): ZonedDateTime {
+            val candidate = now.toLocalDate().atTime(notifyTime).atZone(now.zone)
+            return if (candidate.isAfter(now)) candidate else candidate.plusDays(1)
+        }
+    }
+}

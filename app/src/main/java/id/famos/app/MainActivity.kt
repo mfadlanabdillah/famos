@@ -12,4 +12,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent { Text("FamOS") }
     }
+
+    companion object {
+        const val EXTRA_REF_TYPE = "ref_type"
+        const val EXTRA_REF_ID = "ref_id"
+    }
 }

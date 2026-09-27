@@ -1,8 +1,44 @@
 package id.famos.app.core.di
 
 import android.content.Context
+import androidx.datastore.preferences.preferencesDataStore
+import id.famos.app.core.data.AssetRepository
+import id.famos.app.core.data.BillRepository
+import id.famos.app.core.data.RecordRepository
+import id.famos.app.core.db.FamosDatabase
+import id.famos.app.core.reminder.AndroidNotifier
+import id.famos.app.core.reminder.AssetReminderSource
+import id.famos.app.core.reminder.BillReminderSource
+import id.famos.app.core.reminder.DailyAlarmScheduler
+import id.famos.app.core.reminder.ReminderRunner
+import id.famos.app.core.settings.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.time.Clock
+
+private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 
 class AppContainer(val context: Context) {
     val clock: Clock = Clock.systemDefaultZone()
+    val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    val db: FamosDatabase by lazy { FamosDatabase.build(context) }
+    val settings: SettingsStore by lazy { SettingsStore(context.settingsDataStore) }
+
+    val assets by lazy { AssetRepository(db, clock) }
+    val bills by lazy { BillRepository(db, clock) }
+    val records by lazy { RecordRepository(db, clock) }
+
+    val notifier by lazy { AndroidNotifier(context) }
+    val reminderRunner by lazy {
+        ReminderRunner(
+            sources = listOf(AssetReminderSource(db, assets), BillReminderSource(db, bills)),
+            db = db,
+            notifier = notifier,
+            settings = settings,
+            clock = clock,
+        )
+    }
+    val alarmScheduler by lazy { DailyAlarmScheduler(context, settings, clock) }
 }
