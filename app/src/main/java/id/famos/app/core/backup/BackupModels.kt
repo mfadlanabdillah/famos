@@ -3,6 +3,7 @@ package id.famos.app.core.backup
 import id.famos.app.core.db.AssetEntity
 import id.famos.app.core.db.BillEntity
 import id.famos.app.core.db.RecordEntity
+import id.famos.app.core.db.StockItemEntity
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -23,6 +24,7 @@ data class BackupManifest(
     val assets: Int,
     val bills: Int,
     val records: Int,
+    val stockItems: Int = 0,
 )
 
 @Serializable
@@ -30,6 +32,7 @@ data class BackupData(
     val assets: List<AssetEntity>,
     val bills: List<BillEntity>,
     val records: List<RecordEntity>,
+    val stockItems: List<StockItemEntity> = emptyList(),
 )
 
 private object LocalDateSerializer : KSerializer<LocalDate> {

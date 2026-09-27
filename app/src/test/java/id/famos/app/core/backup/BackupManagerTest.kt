@@ -3,12 +3,14 @@ package id.famos.app.core.backup
 import androidx.test.core.app.ApplicationProvider
 import id.famos.app.core.data.AssetRepository
 import id.famos.app.core.data.BillRepository
+import id.famos.app.core.data.StockRepository
 import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.photo.PhotoStore
 import id.famos.app.testutil.asset
 import id.famos.app.testutil.bill
 import id.famos.app.testutil.fixedClock
 import id.famos.app.testutil.inMemoryDb
+import id.famos.app.testutil.stockItem
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -57,6 +59,7 @@ class BackupManagerTest {
         val deleted = bill(name = "Lama")
         bills.save(deleted)
         bills.softDelete(deleted.id)
+        StockRepository(source, clock).create(stockItem())
         return ByteArrayOutputStream().also { manager(source).export(it) }.toByteArray()
     }
 
@@ -66,7 +69,8 @@ class BackupManagerTest {
         assertEquals(BackupManager.SCHEMA_VERSION, manifest.schemaVersion)
         assertEquals(1, manifest.assets)
         assertEquals(1, manifest.bills)
-        assertEquals(2, manifest.records)
+        assertEquals(3, manifest.records)
+        assertEquals(1, manifest.stockItems)
 
         File(photos.dir, "p1.jpg").delete()
         manager(target).import(ByteArrayInputStream(zip)).getOrThrow()
@@ -74,6 +78,7 @@ class BackupManagerTest {
         assertEquals(source.assetDao().all().toSet(), target.assetDao().all().toSet())
         assertEquals(source.billDao().all().toSet(), target.billDao().all().toSet())
         assertEquals(source.recordDao().all().toSet(), target.recordDao().all().toSet())
+        assertEquals(source.stockDao().all().toSet(), target.stockDao().all().toSet())
         assertArrayEquals(byteArrayOf(1, 2, 3, 4), File(photos.dir, "p1.jpg").readBytes())
     }
 
@@ -94,6 +99,16 @@ class BackupManagerTest {
         val result = manager(target).import(ByteArrayInputStream(zip))
         assertEquals("Backup dari versi aplikasi lebih baru", result.exceptionOrNull()!!.message)
         assertEquals(1, target.billDao().all().size)
+    }
+
+    @Test fun importsV1Backup() = runTest {
+        val zip = zipOf(
+            "manifest.json" to """{"schemaVersion":1,"appVersion":"0.1.0","exportedAt":"2026-01-01T00:00:00Z","assets":0,"bills":1,"records":0}""",
+            "data.json" to """{"assets":[],"bills":[{"id":"b1","name":"Listrik","amount":350000,"firstDueDate":"2026-01-10","intervalMonths":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}],"records":[]}""",
+        )
+        manager(target).import(ByteArrayInputStream(zip)).getOrThrow()
+        assertEquals(listOf("Listrik"), target.billDao().all().map { it.name })
+        assertEquals(0, target.stockDao().all().size)
     }
 
     @Test fun zipSlipRejected() = runTest {

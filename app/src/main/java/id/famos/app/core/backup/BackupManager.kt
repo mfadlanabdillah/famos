@@ -22,7 +22,7 @@ class BackupManager(
     private val snapshotDir: File,
 ) {
     suspend fun export(out: OutputStream) = withContext(Dispatchers.IO) {
-        val data = BackupData(db.assetDao().all(), db.billDao().all(), db.recordDao().all())
+        val data = BackupData(db.assetDao().all(), db.billDao().all(), db.recordDao().all(), db.stockDao().all())
         val manifest = BackupManifest(
             schemaVersion = SCHEMA_VERSION,
             appVersion = appVersion,
@@ -30,6 +30,7 @@ class BackupManager(
             assets = data.assets.count { it.deletedAt == null },
             bills = data.bills.count { it.deletedAt == null },
             records = data.records.count { it.deletedAt == null },
+            stockItems = data.stockItems.count { it.deletedAt == null },
         )
         ZipOutputStream(out).use { zip ->
             zip.putText(MANIFEST, BackupJson.encodeToString(BackupManifest.serializer(), manifest))
@@ -66,9 +67,11 @@ class BackupManager(
                     db.recordDao().clear()
                     db.billDao().clear()
                     db.assetDao().clear()
+                    db.stockDao().clear()
                     db.assetDao().insertAll(content.data.assets)
                     db.billDao().insertAll(content.data.bills)
                     db.recordDao().insertAll(content.data.records)
+                    db.stockDao().insertAll(content.data.stockItems)
                 }
             } catch (e: Exception) {
                 written.forEach { it.delete() }
@@ -122,7 +125,8 @@ class BackupManager(
     }
 
     companion object {
-        const val SCHEMA_VERSION = 1
+        /** 2: stock items. Older versions import with defaults for missing fields. */
+        const val SCHEMA_VERSION = 2
         private const val MANIFEST = "manifest.json"
         private const val DATA = "data.json"
         private const val INVALID = "File backup tidak valid"

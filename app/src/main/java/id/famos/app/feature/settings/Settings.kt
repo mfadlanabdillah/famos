@@ -214,7 +214,7 @@ fun SettingsScreen() {
         ConfirmDialog(
             title = "Ganti semua data?",
             text = "Semua data di HP ini akan diganti dengan backup ${manifest.exportedAt.take(10)}: " +
-                "${manifest.assets} aset, ${manifest.bills} tagihan, ${manifest.records} riwayat. " +
+                "${manifest.assets} aset, ${manifest.bills} tagihan, ${manifest.stockItems} stok, ${manifest.records} riwayat. " +
                 "Data saat ini disimpan dulu sebagai snapshot internal.",
             confirm = "Ganti",
             onConfirm = {
