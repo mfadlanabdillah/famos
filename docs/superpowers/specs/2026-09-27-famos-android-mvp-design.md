@@ -30,7 +30,7 @@ Non-goals: iOS, backend, sync, FCM, auth, payments, OCR, analytics, i18n
 
 ## 2. Platform and stack
 
-- Android 9+ (minSdk 28), target/compile SDK 36. Distributed by **sideload** (APK).
+- Android 9+ (minSdk 28), targetSdk 36, compileSdk 37. Distributed by **sideload** (APK).
 - Kotlin, Jetpack Compose (Material 3), single Gradle module `:app`.
 - Package-by-feature: `core/*` (db, time, reminder, backup, ui) and
   `feature/*` (dashboard, asset, bill, record, settings).
