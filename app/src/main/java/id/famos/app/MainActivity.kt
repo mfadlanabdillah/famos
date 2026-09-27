@@ -11,7 +11,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import id.famos.app.core.domain.RefType
-import id.famos.app.core.ui.FamosTheme
+import id.famos.app.core.settings.ThemeMode
+import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.feature.onboarding.OnboardingScreen
 import kotlinx.coroutines.launch
 
@@ -24,8 +25,8 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) deepLink = intent.toDeepLink()
         val container = famosContainer
         setContent {
-            FamosTheme {
-                val settings by container.settings.settings.collectAsState(initial = null)
+            val settings by container.settings.settings.collectAsState(initial = null)
+            FamosTheme(settings?.themeMode ?: ThemeMode.SYSTEM) {
                 val scope = rememberCoroutineScope()
                 val s = settings ?: return@FamosTheme
                 if (!s.onboardingDone) {

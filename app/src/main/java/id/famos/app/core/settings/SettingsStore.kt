@@ -14,6 +14,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 data class Settings(
     val notifyTime: LocalTime = DEFAULT_NOTIFY_TIME,
     val lastRunDate: LocalDate? = null,
@@ -23,6 +25,7 @@ data class Settings(
     val lastAutoBackupAt: Instant? = null,
     val lastAutoBackupError: String? = null,
     val onboardingDone: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {
     companion object {
         val DEFAULT_NOTIFY_TIME: LocalTime = LocalTime.of(8, 0)
@@ -39,6 +42,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val lastBackupAt = longPreferencesKey("last_auto_backup_at")
         val lastBackupError = stringPreferencesKey("last_auto_backup_error")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
+        val themeMode = stringPreferencesKey("theme_mode")
     }
 
     val settings: Flow<Settings> = store.data.map { p ->
@@ -51,6 +55,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             lastAutoBackupAt = p[K.lastBackupAt]?.let(Instant::ofEpochMilli),
             lastAutoBackupError = p[K.lastBackupError],
             onboardingDone = p[K.onboardingDone] ?: false,
+            themeMode = p[K.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
         )
     }
 
@@ -74,6 +79,8 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         if (at != null) it[K.lastBackupAt] = at.toEpochMilli()
         if (error == null) it.remove(K.lastBackupError) else it[K.lastBackupError] = error
     }
+
+    suspend fun setThemeMode(mode: ThemeMode) = store.edit { it[K.themeMode] = mode.name }
 
     suspend fun setOnboardingDone() = store.edit { it[K.onboardingDone] = true }
 }

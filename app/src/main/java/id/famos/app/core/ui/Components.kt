@@ -170,11 +170,7 @@ fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, mod
 
 @Composable
 fun DueBadge(days: Long) {
-    val color = when {
-        days < 0 -> MaterialTheme.colorScheme.error
-        days == 0L -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+    val color = id.famos.app.core.ui.theme.FamosTheme.colors.due(days)
     Text(relativeDays(days), color = color, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
 }
 
