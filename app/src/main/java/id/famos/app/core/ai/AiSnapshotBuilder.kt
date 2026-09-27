@@ -5,14 +5,13 @@ import id.famos.app.core.data.BillRepository
 import id.famos.app.core.data.StockRepository
 import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
+import id.famos.app.core.domain.ExpenseCalculator
 import id.famos.app.core.domain.IntervalSource
-import id.famos.app.core.domain.RefType
 import id.famos.app.core.time.daysBetween
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import java.time.Clock
 import java.time.LocalDate
-import java.time.YearMonth
 
 class AiSnapshotBuilder(
     private val db: FamosDatabase,
@@ -66,15 +65,8 @@ class AiSnapshotBuilder(
 
     suspend fun buildJson(): String = SnapshotJson.encodeToString(AiSnapshot.serializer(), build())
 
-    private fun monthlyTotals(records: List<RecordEntity>, today: LocalDate): List<MonthTotal> {
-        val current = YearMonth.from(today)
-        return (11 downTo 0).map { back ->
-            val month = current.minusMonths(back.toLong())
-            val inMonth = records.filter { YearMonth.from(it.doneAt) == month }
-            fun sum(type: RefType) = inMonth.filter { it.refType == type }.sumOf { it.amount ?: 0L }
-            MonthTotal(month.toString(), sum(RefType.BILL), sum(RefType.ASSET), sum(RefType.STOCK))
-        }
-    }
+    private fun monthlyTotals(records: List<RecordEntity>, today: LocalDate): List<MonthTotal> =
+        ExpenseCalculator.monthly(records, 12, today).map { MonthTotal(it.month.toString(), it.bills, it.services, it.stock) }
 
     private companion object {
         val SnapshotJson = Json { encodeDefaults = true; explicitNulls = false }
