@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -35,6 +36,9 @@ import id.famos.app.feature.bill.BillListScreen
 import id.famos.app.feature.dashboard.DashboardScreen
 import id.famos.app.feature.record.RecordFormScreen
 import id.famos.app.feature.settings.SettingsScreen
+import id.famos.app.feature.stock.StockDetailScreen
+import id.famos.app.feature.stock.StockFormScreen
+import id.famos.app.feature.stock.StockListScreen
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -42,7 +46,8 @@ private val TABS = listOf(
     Tab("dashboard", "Beranda", Icons.Default.Home),
     Tab("assets", "Aset", Icons.Default.Build),
     Tab("bills", "Tagihan", Icons.Default.ReceiptLong),
-    Tab("settings", "Pengaturan", Icons.Default.Settings),
+    Tab("stock", "Stok", Icons.Default.Inventory2),
+    Tab("settings", "Atur", Icons.Default.Settings),
 )
 
 data class DeepLink(val refType: RefType, val refId: String)
@@ -94,13 +99,24 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             composable("dashboard") {
                 DashboardScreen(
                     onOpen = { item: DueItem -> nav.openItem(item.refType, item.refId) },
-                    onComplete = { item: DueItem -> nav.navigate("record/${item.refType}/${item.refId}") },
+                    onComplete = { item: DueItem ->
+                        if (item.refType == RefType.STOCK) nav.openItem(item.refType, item.refId)
+                        else nav.navigate("record/${item.refType}/${item.refId}")
+                    },
                     onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } },
                 )
             }
             composable("assets") { AssetListScreen(onOpen = { nav.navigate("asset/$it") }, onAdd = { nav.navigate("asset-form") }) }
             composable("bills") { BillListScreen(onOpen = { nav.navigate("bill/$it") }, onAdd = { nav.navigate("bill-form") }) }
+            composable("stock") { StockListScreen(onOpen = { nav.navigate("stock/$it") }, onAdd = { nav.navigate("stock-form") }) }
             composable("settings") { SettingsScreen() }
+            composable("stock/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                val id = e.arguments!!.getString("id")!!
+                StockDetailScreen(id = id, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("stock-form?id=$id") })
+            }
+            composable("stock-form?id={id}", arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { e ->
+                StockFormScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() })
+            }
 
             composable("asset/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 val id = e.arguments!!.getString("id")!!

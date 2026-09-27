@@ -22,3 +22,9 @@ fun relativeDays(days: Long): String = when {
 fun parseAmount(text: String): Long? = text.filter(Char::isDigit).takeIf { it.isNotEmpty() }?.toLongOrNull()
 
 fun formatThousands(value: Long): String = formatRupiah(value).removePrefix("Rp")
+
+fun stockDueText(days: Long): String = when {
+    days == 0L -> "Habis hari ini"
+    days > 0 -> "±$days hari lagi"
+    else -> "Telat ${-days} hari"
+}

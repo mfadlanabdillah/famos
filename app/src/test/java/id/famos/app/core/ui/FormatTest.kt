@@ -24,6 +24,12 @@ class FormatTest {
         assertEquals("Telat 2 hari", relativeDays(-2))
     }
 
+    @Test fun stockText() {
+        assertEquals("Habis hari ini", stockDueText(0))
+        assertEquals("±5 hari lagi", stockDueText(5))
+        assertEquals("Telat 2 hari", stockDueText(-2))
+    }
+
     @Test fun parseDigits() {
         assertEquals(350000L, parseAmount("Rp350.000"))
         assertEquals(null, parseAmount(""))
