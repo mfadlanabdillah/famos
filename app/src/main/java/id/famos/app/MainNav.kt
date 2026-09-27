@@ -27,6 +27,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DueItem
+import id.famos.app.feature.ai.AiScreen
 import id.famos.app.feature.asset.AssetDetailScreen
 import id.famos.app.feature.asset.AssetFormScreen
 import id.famos.app.feature.asset.AssetListScreen
@@ -104,10 +105,14 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         else nav.navigate("record/${item.refType}/${item.refId}")
                     },
                     onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } },
+                    onOpenAi = { nav.navigate("ai") },
                 )
             }
             composable("assets") { AssetListScreen(onOpen = { nav.navigate("asset/$it") }, onAdd = { nav.navigate("asset-form") }) }
             composable("bills") { BillListScreen(onOpen = { nav.navigate("bill/$it") }, onAdd = { nav.navigate("bill-form") }) }
+            composable("ai") {
+                AiScreen(onBack = { nav.popBackStack() }, onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } })
+            }
             composable("stock") { StockListScreen(onOpen = { nav.navigate("stock/$it") }, onAdd = { nav.navigate("stock-form") }) }
             composable("settings") { SettingsScreen() }
             composable("stock/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->

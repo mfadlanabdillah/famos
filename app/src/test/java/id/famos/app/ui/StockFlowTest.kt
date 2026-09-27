@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Stock flow: add item, refill from the Stok tab, then switch to dark theme and render again. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = TestFamosApp::class)
+@Config(application = TestFamosApp::class, qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StockFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()

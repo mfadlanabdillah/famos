@@ -20,7 +20,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** End-to-end smoke test of the main flow on Robolectric: onboarding, add bill, pay, add asset. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = TestFamosApp::class)
+@Config(application = TestFamosApp::class, qualifiers = "w411dp-h891dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class AppFlowTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()

@@ -175,6 +175,9 @@ fun SettingsScreen() {
             }
             HorizontalDivider()
 
+            AiSettingsSection()
+            HorizontalDivider()
+
             SectionHeader("PENGINGAT")
             Item("Jam notifikasi", s.notifyTime.format(TIME)) { timeDialog = true }
             Item("Uji notifikasi", "Kirim notifikasi contoh sekarang") { vm.testNotification() }

@@ -5,6 +5,14 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import id.famos.app.core.ui.theme.Radius
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -126,6 +134,7 @@ fun DashboardScreen(
     onOpen: (DueItem) -> Unit,
     onComplete: (DueItem) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAi: () -> Unit,
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -158,7 +167,15 @@ fun DashboardScreen(
                     title = if (summary.needsAction > 0) "${summary.needsAction} perlu aksi" else "Semua aman",
                     subtitle = if (summary.billTotal > 0) "${formatRupiah(summary.billTotal)} tagihan 7 hari ke depan" else "Tidak ada tagihan 7 hari ke depan",
                     modifier = Modifier.padding(Spacing.m),
-                )
+                ) {
+                    Spacer(Modifier.height(Spacing.m))
+                    Box(
+                        Modifier.clip(RoundedCornerShape(Radius.s))
+                            .background(Color.White.copy(alpha = 0.22f))
+                            .clickable(onClick = onOpenAi)
+                            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+                    ) { Text("✨ Analisis AI", color = Color.White, style = MaterialTheme.typography.labelLarge) }
+                }
             }
             if (summary.categoryCounts.isNotEmpty()) item {
                 Row(
