@@ -61,6 +61,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            it.systemProperty("famos.screenshots", if (project.hasProperty("screenshots")) "true" else "false")
+            it.systemProperty("famos.shots.dir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
             it.jvmArgs(
                 "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED",
                 "--add-exports=java.base/jdk.internal.access=ALL-UNNAMED",

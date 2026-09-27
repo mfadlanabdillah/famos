@@ -34,7 +34,7 @@ class AppFlowTest {
     @Test fun addBillPayItAndAddAsset() {
         rule.passOnboarding()
 
-        waitForText("Tidak ada yang mendesak.")
+        waitForText("Semua aman")
         rule.onNodeWithText("Tagihan").performClick()
         waitForText("Belum ada tagihan.")
         rule.onNodeWithContentDescription("Tambah tagihan").performClick()
@@ -51,17 +51,17 @@ class AppFlowTest {
         waitForText("HARI INI (1)")
         rule.onNodeWithText("Listrik").assertIsDisplayed()
 
-        rule.onNodeWithText("Lunas").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Tandai lunas Listrik").performScrollTo().performClick()
         waitForText("Bayar Listrik")
         rule.onNodeWithText("Simpan").performScrollTo().performClick()
-        waitForText("Tidak ada yang mendesak.")
+        waitForText("Semua aman")
 
         rule.onNodeWithText("Aset").performClick()
         rule.onNodeWithContentDescription("Tambah aset").performClick()
         input("Nama (mis. Motor Beat, AC Kamar)", "Motor Beat")
         input("Km saat ini (opsional)", "12000")
         rule.onNodeWithText("Simpan").performScrollTo().performClick()
-        waitForText("Motor Beat")
+        waitForText("Servis berikutnya")
         rule.onNodeWithText("Motor Beat").performClick()
         waitForText("Update km")
         rule.onNodeWithText("Riwayat servis (0)").assertIsDisplayed()

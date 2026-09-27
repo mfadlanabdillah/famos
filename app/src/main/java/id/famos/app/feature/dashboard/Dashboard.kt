@@ -4,21 +4,18 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import id.famos.app.core.ui.theme.Radius
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -26,10 +23,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -43,13 +43,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import id.famos.app.core.di.AppContainer
+import id.famos.app.core.domain.ExpenseCalculator
+import id.famos.app.core.domain.MonthExpense
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DashboardBuckets
 import id.famos.app.core.reminder.DueItem
@@ -57,20 +63,27 @@ import id.famos.app.core.reminder.bucket
 import id.famos.app.core.reminder.filter
 import id.famos.app.core.reminder.summarize
 import id.famos.app.core.time.daysBetween
-import id.famos.app.core.ui.DueBadge
-import id.famos.app.core.ui.EmptyState
 import id.famos.app.core.ui.InfoBanner
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.WarningBanner
 import id.famos.app.core.ui.components.CategoryBadge
 import id.famos.app.core.ui.components.CategoryChip
+import id.famos.app.core.ui.components.CheckButton
+import id.famos.app.core.ui.components.ExpenseSparkline
+import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.HeroCard
-import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.IllustratedEmpty
+import id.famos.app.core.ui.components.IllustrationKind
 import id.famos.app.core.ui.components.StatusCard
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatRupiah
+import id.famos.app.core.ui.greeting
+import id.famos.app.core.ui.relativeDays
+import id.famos.app.core.ui.rememberCountUp
+import id.famos.app.core.ui.stockDueText
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import id.famos.app.feature.stock.StockActionHost
 import id.famos.app.feature.stock.StockActionState
@@ -80,11 +93,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
+import java.time.LocalTime
 
 private val DAY_NAMES = listOf("Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu")
+private val MONTH_NAMES = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
 
 data class DashboardState(
     val today: LocalDate,
@@ -110,11 +126,20 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
             DashboardState(LocalDate.now(c.clock), DashboardBuckets(emptyList(), emptyList(), emptyList()), null, loading = true),
         )
 
+    val expenses: StateFlow<List<MonthExpense>> = c.db.recordDao().observeActive()
+        .map { ExpenseCalculator.monthly(it, 6, LocalDate.now(c.clock)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val sync = c.sync.status
+
     fun refresh() {
         refresh.value++
     }
 
-    val sync = c.sync.status
+    fun greetingText(): String {
+        val name = c.auth.user.value?.displayName ?: c.sync.identity()?.name
+        return greeting(LocalTime.now(c.clock).hour, name)
+    }
 
     fun canExact() = c.alarmScheduler.canExact()
     fun canNotify() = c.notifier.canPost()
@@ -127,32 +152,53 @@ private fun RefType.label() = when (this) {
 }
 
 private fun RefType.actionLabel() = when (this) {
-    RefType.BILL -> "Lunas"
-    RefType.STOCK -> "Isi"
-    RefType.ASSET -> "Selesai"
+    RefType.BILL -> "Tandai lunas"
+    RefType.STOCK -> "Isi ulang"
+    RefType.ASSET -> "Servis selesai"
 }
 
+/** A missing permission with how to fix it. */
+private data class PermissionFix(val title: String, val body: String, val intent: Intent)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     onOpen: (DueItem) -> Unit,
     onComplete: (DueItem) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenAi: () -> Unit,
+    onOpenExpense: () -> Unit = {},
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val expenses by vm.expenses.collectAsStateWithLifecycle()
+    val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val stockActions = remember { StockActionState() }
     var filter by rememberSaveable { mutableStateOf<RefType?>(null) }
+    var permissionSheet by remember { mutableStateOf(false) }
     var resumeTick by remember { mutableIntStateOf(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         resumeTick++
         vm.refresh()
     }
-    val canNotify = remember(resumeTick) { vm.canNotify() }
-    val canExact = remember(resumeTick) { vm.canExact() }
-    val syncStatus by vm.sync.collectAsStateWithLifecycle()
+    val fixes = remember(resumeTick) {
+        buildList {
+            if (!vm.canNotify()) add(
+                PermissionFix(
+                    "Notifikasi", "Tanpa izin ini pengingat tidak muncul sama sekali.",
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                ),
+            )
+            if (!vm.canExact() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(
+                PermissionFix(
+                    "Alarm tepat waktu", "Tanpa izin ini pengingat bisa telat beberapa menit.",
+                    Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
+                ),
+            )
+        }
+    }
     val summary = summarize(state.buckets)
     val shown = state.buckets.filter(filter)
     val complete: (DueItem) -> Unit = { item ->
@@ -166,21 +212,18 @@ fun DashboardScreen(
         ) {
             item {
                 val t = state.today
-                HeroCard(
-                    caption = "Status rumah · ${DAY_NAMES[t.dayOfWeek.value - 1]}, ${formatDate(t)}",
-                    title = if (summary.needsAction > 0) "${summary.needsAction} perlu aksi" else "Semua aman",
-                    subtitle = if (summary.billTotal > 0) "${formatRupiah(summary.billTotal)} tagihan 7 hari ke depan" else "Tidak ada tagihan 7 hari ke depan",
-                    modifier = Modifier.padding(Spacing.m),
-                ) {
-                    Spacer(Modifier.height(Spacing.m))
-                    Box(
-                        Modifier.clip(RoundedCornerShape(Radius.s))
-                            .background(Color.White.copy(alpha = 0.22f))
-                            .clickable(onClick = onOpenAi)
-                            .padding(horizontal = Spacing.m, vertical = Spacing.s),
-                    ) { Text("✨ Analisis AI", color = Color.White, style = MaterialTheme.typography.labelLarge) }
+                Column(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.m)) {
+                    Text(
+                        "${DAY_NAMES[t.dayOfWeek.value - 1]}, ${formatDate(t)}",
+                        style = MaterialTheme.typography.bodySmall, color = FamosTheme.colors.onSurfaceVariant,
+                    )
+                    Text(
+                        remember(resumeTick) { vm.greetingText() },
+                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = FamosTheme.colors.onSurface,
+                    )
                 }
             }
+            item { Hero(summary.needsAction, summary.billTotal, expenses, state.today, onOpenExpense, onOpenAi) }
             if (summary.categoryCounts.isNotEmpty()) item {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m, vertical = Spacing.xs),
@@ -197,20 +240,7 @@ fun DashboardScreen(
                     }
                 }
             }
-            if (!canNotify) item {
-                WarningBanner("Notifikasi mati. Pengingat tidak akan muncul.", "Aktifkan") {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-                    )
-                }
-            }
-            if (!canExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) item {
-                WarningBanner("Izin alarm tepat waktu mati. Pengingat bisa telat.", "Aktifkan") {
-                    context.startActivity(
-                        Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")),
-                    )
-                }
-            }
+            if (fixes.isNotEmpty()) item { PermissionRow(fixes.size) { permissionSheet = true } }
             if (syncStatus.active && syncStatus.pendingWrites) item {
                 InfoBanner("Offline · perubahan akan dikirim ke pasangan saat online")
             }
@@ -218,7 +248,13 @@ fun DashboardScreen(
                 item { WarningBanner("Backup otomatis gagal: $error", "Atur", onOpenSettings) }
             }
             if (!state.loading && shown.count == 0) {
-                item { EmptyState("Tidak ada yang mendesak.\nSemua aman untuk 7 hari ke depan.", Modifier.padding(top = Spacing.xl)) }
+                item {
+                    IllustratedEmpty(
+                        IllustrationKind.ALL_CLEAR,
+                        "Semua aman",
+                        "Tidak ada yang mendesak untuk 7 hari ke depan.",
+                    )
+                }
             }
             section("Telat", shown.overdue, state.today, onOpen, complete)
             section("Hari ini", shown.today, state.today, onOpen, complete)
@@ -226,6 +262,92 @@ fun DashboardScreen(
         }
     }
     StockActionHost(stockActions, snackbar)
+
+    if (permissionSheet) {
+        ModalBottomSheet(onDismissRequest = { permissionSheet = false }, containerColor = FamosTheme.colors.surface) {
+            Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                Text("Izin yang perlu diaktifkan", style = MaterialTheme.typography.titleLarge)
+                fixes.forEach { fix ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(fix.title, style = MaterialTheme.typography.titleMedium)
+                            Text(fix.body, style = MaterialTheme.typography.bodySmall, color = FamosTheme.colors.onSurfaceVariant)
+                        }
+                        GhostButton("Aktifkan", {
+                            permissionSheet = false
+                            context.startActivity(fix.intent)
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Hero(
+    needsAction: Int,
+    billTotal: Long,
+    expenses: List<MonthExpense>,
+    today: LocalDate,
+    onOpenExpense: () -> Unit,
+    onOpenAi: () -> Unit,
+) {
+    val count = rememberCountUp(needsAction.toLong())
+    val current = expenses.lastOrNull()?.total ?: 0L
+    val previous = expenses.getOrNull(expenses.size - 2)?.total ?: 0L
+    val change = ExpenseCalculator.change(current, previous)
+    HeroCard(
+        caption = "Status rumah",
+        title = if (needsAction > 0) "$count perlu aksi" else "Semua aman",
+        subtitle = if (billTotal > 0) "${formatRupiah(billTotal)} tagihan 7 hari ke depan" else "Tidak ada tagihan 7 hari ke depan",
+        modifier = Modifier.padding(Spacing.m).clickable(onClick = onOpenExpense),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(top = Spacing.m), verticalAlignment = Alignment.Bottom) {
+            ExpenseSparkline(expenses, Modifier.weight(1f))
+            Spacer(Modifier.width(Spacing.l))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(MONTH_NAMES[today.monthValue - 1], color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                Text(formatRupiah(rememberCountUp(current)), color = Color.White, fontWeight = FontWeight.ExtraBold)
+                if (change != null) {
+                    Text(
+                        (if (change >= 0) "▲ " else "▼ ") + "${kotlin.math.abs(change)}% dari bulan lalu",
+                        color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
+        Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            HeroPill("✨ Analisis AI", onOpenAi)
+            HeroPill("Pengeluaran ›", onOpenExpense)
+        }
+    }
+}
+
+@Composable
+private fun HeroPill(text: String, onClick: () -> Unit) {
+    Box(
+        Modifier.clip(RoundedCornerShape(Radius.s))
+            .background(Color.White.copy(alpha = 0.22f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+    ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge) }
+}
+
+@Composable
+private fun PermissionRow(count: Int, onClick: () -> Unit) {
+    val colors = FamosTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)
+            .clip(RoundedCornerShape(Radius.s))
+            .background(colors.stock.container)
+            .clickable(onClick = onClick)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("⚠ $count izin perlu diaktifkan", color = colors.stock.onContainer, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text("›", color = colors.stock.onContainer, fontSize = 20.sp)
+    }
 }
 
 private fun LazyListScope.section(
@@ -236,14 +358,17 @@ private fun LazyListScope.section(
     onComplete: (DueItem) -> Unit,
 ) {
     if (items.isEmpty()) return
-    item(key = "h-$title") { SectionHeader(title.uppercase(), items.size) }
-    items(items, key = { "$title-${it.refId}" }) { item -> DueRow(item, today, onOpen, onComplete) }
+    item(key = "h-$title") { SectionHeader(title.uppercase(), items.size, Modifier.animateItem()) }
+    items(items, key = { "row-${it.refId}" }) { item -> DueRow(item, today, onOpen, onComplete, Modifier.animateItem()) }
 }
 
 @Composable
-private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, onComplete: (DueItem) -> Unit) {
-    val category = FamosTheme.colors.category(item.refType)
-    StatusCard(stripe = category.fg, onClick = { onOpen(item) }) {
+private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, onComplete: (DueItem) -> Unit, modifier: Modifier) {
+    val colors = FamosTheme.colors
+    val category = colors.category(item.refType)
+    val days = daysBetween(today, item.dueDate)
+    val status = if (item.refType == RefType.STOCK) stockDueText(days) else relativeDays(days)
+    StatusCard(stripe = category.fg, onClick = { onOpen(item) }, modifier = modifier) {
         CategoryBadge(
             category,
             icon = when (item.refType) {
@@ -255,14 +380,16 @@ private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, o
         )
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium)
-            Text(
-                formatDate(item.dueDate) + (item.amount?.let { " · ${formatRupiah(it)}" } ?: ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = FamosTheme.colors.onSurfaceVariant,
-            )
-            DueBadge(daysBetween(today, item.dueDate))
+            Text(item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(status, style = MaterialTheme.typography.labelLarge, color = colors.due(days))
+                val extra = listOfNotNull(if (days !in -1..1) formatDate(item.dueDate) else null, item.amount?.let(::formatRupiah))
+                if (extra.isNotEmpty()) {
+                    Text(" · ${extra.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
         }
-        PrimaryButton(item.refType.actionLabel(), { onComplete(item) })
+        Spacer(Modifier.height(Spacing.xs))
+        CheckButton("${item.refType.actionLabel()} ${item.title}", { onComplete(item) })
     }
 }

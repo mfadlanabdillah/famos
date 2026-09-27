@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,11 +72,13 @@ fun StatusCard(
     ) {
         Row(Modifier.height(FoundationIntrinsicSize.Min).let { if (onClick != null) it.clickable(onClick = onClick) else it }) {
             Box(Modifier.width(5.dp).fillMaxHeight().background(stripe))
-            Row(
-                Modifier.weight(1f).padding(Spacing.m),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
+            CompositionLocalProvider(LocalContentColor provides FamosTheme.colors.onSurface) {
+                Row(
+                    Modifier.weight(1f).padding(Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = content,
+                )
+            }
         }
     }
 }
@@ -87,7 +91,9 @@ fun InfoCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
         shape = RoundedCornerShape(Radius.m),
         modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs),
     ) {
-        Column(Modifier.padding(Spacing.l), content = content)
+        CompositionLocalProvider(LocalContentColor provides FamosTheme.colors.onSurface) {
+            Column(Modifier.padding(Spacing.l), content = content)
+        }
     }
 }
 

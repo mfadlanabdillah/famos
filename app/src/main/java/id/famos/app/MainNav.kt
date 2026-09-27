@@ -10,6 +10,9 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.feature.expense.ExpenseScreen
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -81,7 +84,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
 
     Scaffold(
         bottomBar = {
-            if (showBar) NavigationBar {
+            if (showBar) NavigationBar(containerColor = FamosTheme.colors.surface) {
                 TABS.forEach { tab ->
                     NavigationBarItem(
                         selected = route == tab.route,
@@ -94,6 +97,11 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         },
                         icon = { Icon(tab.icon, contentDescription = null) },
                         label = { Text(tab.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = FamosTheme.colors.onPrimary,
+                            selectedTextColor = FamosTheme.colors.primary,
+                            indicatorColor = FamosTheme.colors.primary,
+                        ),
                     )
                 }
             }
@@ -109,10 +117,12 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     },
                     onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } },
                     onOpenAi = { nav.navigate("ai") },
+                    onOpenExpense = { nav.navigate("expense") },
                 )
             }
             composable("assets") { AssetListScreen(onOpen = { nav.navigate("asset/$it") }, onAdd = { nav.navigate("asset-form") }) }
             composable("bills") { BillListScreen(onOpen = { nav.navigate("bill/$it") }, onAdd = { nav.navigate("bill-form") }) }
+            composable("expense") { ExpenseScreen(onBack = { nav.popBackStack() }) }
             composable("ai") {
                 AiScreen(onBack = { nav.popBackStack() }, onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } })
             }

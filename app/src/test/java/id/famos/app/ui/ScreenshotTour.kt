@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -17,6 +17,7 @@ import id.famos.app.core.domain.AssetType
 import id.famos.app.core.settings.ThemeMode
 import id.famos.app.famosContainer
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,13 +28,16 @@ import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 
-/** Throwaway: renders current screens to PNG for design review. Not committed. */
+/**
+ * Renders the main screens (light and dark) to PNG for design review. Skipped in normal test runs;
+ * run with `./gradlew testDebugUnitTest --tests '*ScreenshotTour' -Pscreenshots` → app/build/screenshots.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = TestFamosApp::class, qualifiers = "w393dp-h852dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ScreenshotHarness {
+class ScreenshotTour {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
-    private val out = File(System.getProperty("shots.dir") ?: "/tmp/claude-1000/-home-fadlan-workspace-famos/f816e59a-7851-4c16-bd2d-e271fafee3bd/scratchpad/shots")
+    private val out = File(System.getProperty("famos.shots.dir") ?: "build/screenshots")
 
     private fun shot(name: String) {
         rule.waitForIdle()
@@ -62,6 +66,8 @@ class ScreenshotHarness {
 
     private fun tour(prefix: String) {
         rule.onNodeWithText("Beranda").performClick(); rule.waitForText("perlu aksi"); shot("${prefix}01-beranda")
+        rule.onNodeWithText("Pengeluaran ›").performClick(); rule.waitForText("PER KATEGORI"); shot("${prefix}01b-pengeluaran")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText("Aset").performClick(); rule.waitForText("Motor Beat"); shot("${prefix}02-aset")
         rule.onNodeWithText("Motor Beat").performClick(); rule.waitForText("Riwayat servis"); shot("${prefix}03-aset-detail")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -73,6 +79,7 @@ class ScreenshotHarness {
     }
 
     @Test fun capture() {
+        assumeTrue("run with -Pscreenshots", System.getProperty("famos.screenshots") == "true")
         rule.waitUntil(10_000) { rule.onAllNodesWithTextCompat("Mulai") || rule.onAllNodesWithTextCompat("Beranda") }
         if (rule.onAllNodesWithTextCompat("Mulai")) shot("00-onboarding")
         rule.passOnboarding()
@@ -83,7 +90,7 @@ class ScreenshotHarness {
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithText("Tagihan").performClick(); rule.waitForText("Internet")
         rule.onNodeWithText("Beranda").performClick(); rule.waitForText("perlu aksi")
-        rule.onAllNodesWithText("Lunas")[0].performClick(); rule.waitForText("Bayar"); shot("light-09-form-bayar")
+        rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performClick(); rule.waitForText("IPL Cluster"); shot("light-09-form-bayar")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         runBlocking { ApplicationProvider.getApplicationContext<android.content.Context>().famosContainer.settings.setThemeMode(ThemeMode.DARK) }
         tour("dark-")
