@@ -3,6 +3,11 @@ package id.famos.app.core.di
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
 import id.famos.app.BuildConfig
+import id.famos.app.core.ai.AiClient
+import id.famos.app.core.ai.AiRepository
+import id.famos.app.core.ai.AiSettingsStore
+import id.famos.app.core.ai.AiSnapshotBuilder
+import id.famos.app.core.ai.KeystoreSecretStore
 import id.famos.app.core.backup.BackupManager
 import id.famos.app.core.data.AssetRepository
 import id.famos.app.core.data.BillRepository
@@ -25,6 +30,7 @@ import java.io.File
 import java.time.Clock
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
+private val Context.aiDataStore by preferencesDataStore(name = "ai")
 
 class AppContainer(val context: Context) {
     val clock: Clock = Clock.systemDefaultZone()
@@ -52,5 +58,20 @@ class AppContainer(val context: Context) {
             clock = clock,
         )
     }
+    val aiSettings by lazy { AiSettingsStore(context.aiDataStore) }
+    val aiSecret by lazy { KeystoreSecretStore(context.aiDataStore) }
+    val aiClient by lazy { AiClient() }
+    val aiSnapshot by lazy { AiSnapshotBuilder(db, assets, bills, stock, clock) }
+    val ai by lazy {
+        AiRepository(
+            config = { aiSettings.current() },
+            secret = aiSecret,
+            client = aiClient,
+            snapshot = { aiSnapshot.buildJson() },
+            dir = File(context.filesDir, "ai"),
+            clock = clock,
+        )
+    }
+
     val alarmScheduler by lazy { DailyAlarmScheduler(context, settings, clock) }
 }
