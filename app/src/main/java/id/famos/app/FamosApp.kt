@@ -13,6 +13,7 @@ class FamosApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.crashLog.install()
         container.notifier.ensureChannel()
         ReminderSafetyWorker.enqueue(this)
         container.appScope.launch {

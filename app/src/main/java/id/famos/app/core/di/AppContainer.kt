@@ -2,10 +2,14 @@ package id.famos.app.core.di
 
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStore
+import id.famos.app.BuildConfig
+import id.famos.app.core.backup.BackupManager
 import id.famos.app.core.data.AssetRepository
 import id.famos.app.core.data.BillRepository
 import id.famos.app.core.data.RecordRepository
 import id.famos.app.core.db.FamosDatabase
+import id.famos.app.core.diag.CrashLog
+import id.famos.app.core.photo.PhotoStore
 import id.famos.app.core.reminder.AndroidNotifier
 import id.famos.app.core.reminder.AssetReminderSource
 import id.famos.app.core.reminder.BillReminderSource
@@ -15,6 +19,7 @@ import id.famos.app.core.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.File
 import java.time.Clock
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
@@ -29,6 +34,10 @@ class AppContainer(val context: Context) {
     val assets by lazy { AssetRepository(db, clock) }
     val bills by lazy { BillRepository(db, clock) }
     val records by lazy { RecordRepository(db, clock) }
+
+    val photos by lazy { PhotoStore(context) }
+    val crashLog by lazy { CrashLog(context.filesDir) }
+    val backup by lazy { BackupManager(db, photos, clock, BuildConfig.VERSION_NAME, File(context.filesDir, "snapshots")) }
 
     val notifier by lazy { AndroidNotifier(context) }
     val reminderRunner by lazy {
