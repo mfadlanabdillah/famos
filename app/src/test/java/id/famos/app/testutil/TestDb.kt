@@ -43,3 +43,11 @@ fun asset(
     name = name, type = type, lastServiceDate = lastServiceDate, intervalMonths = intervalMonths,
     currentKm = currentKm, lastServiceKm = lastServiceKm, intervalKm = intervalKm, createdAt = T0, updatedAt = T0,
 )
+
+fun stockItem(
+    name: String = "Gas 3 kg",
+    estimateDays: Int = 14,
+    lastRefillDate: LocalDate = LocalDate.of(2026, 4, 20),
+) = id.famos.app.core.db.StockItemEntity(
+    name = name, icon = "🔥", estimateDays = estimateDays, lastRefillDate = lastRefillDate, createdAt = T0, updatedAt = T0,
+)

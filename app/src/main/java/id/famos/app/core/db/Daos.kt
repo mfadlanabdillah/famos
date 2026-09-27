@@ -61,6 +61,9 @@ interface RecordDao {
     @Query("SELECT * FROM records WHERE deletedAt IS NULL")
     fun observeActive(): Flow<List<RecordEntity>>
 
+    @Query("SELECT doneAt FROM records WHERE refId = :refId AND deletedAt IS NULL")
+    suspend fun doneDates(refId: String): List<LocalDate>
+
     @Query("SELECT * FROM records WHERE id = :id")
     suspend fun get(id: String): RecordEntity?
 
@@ -69,6 +72,27 @@ interface RecordDao {
     @Query("SELECT * FROM records") suspend fun all(): List<RecordEntity>
     @Insert suspend fun insertAll(items: List<RecordEntity>)
     @Query("DELETE FROM records") suspend fun clear()
+}
+
+@Dao
+interface StockDao {
+    @Query("SELECT * FROM stock_items WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
+    fun observeActive(): Flow<List<StockItemEntity>>
+
+    @Query("SELECT * FROM stock_items WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
+    suspend fun active(): List<StockItemEntity>
+
+    @Query("SELECT * FROM stock_items WHERE id = :id AND deletedAt IS NULL")
+    fun observe(id: String): Flow<StockItemEntity?>
+
+    @Query("SELECT * FROM stock_items WHERE id = :id")
+    suspend fun get(id: String): StockItemEntity?
+
+    @Upsert suspend fun upsert(item: StockItemEntity)
+
+    @Query("SELECT * FROM stock_items") suspend fun all(): List<StockItemEntity>
+    @Insert suspend fun insertAll(items: List<StockItemEntity>)
+    @Query("DELETE FROM stock_items") suspend fun clear()
 }
 
 @Dao

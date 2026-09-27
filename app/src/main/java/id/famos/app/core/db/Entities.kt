@@ -64,6 +64,21 @@ data class RecordEntity(
     @Contextual val deletedAt: Instant? = null,
 )
 
+@Serializable
+@Entity(tableName = "stock_items")
+data class StockItemEntity(
+    @PrimaryKey val id: String = newId(),
+    val name: String,
+    val icon: String,
+    val estimateDays: Int,
+    @Contextual val lastRefillDate: LocalDate,
+    @Contextual val snoozedUntil: LocalDate? = null,
+    val note: String? = null,
+    @Contextual val createdAt: Instant,
+    @Contextual val updatedAt: Instant,
+    @Contextual val deletedAt: Instant? = null,
+)
+
 @Entity(
     tableName = "notification_log",
     primaryKeys = ["refId", "dueDate", "firedOn"],

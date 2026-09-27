@@ -7,6 +7,7 @@ import id.famos.app.core.backup.BackupManager
 import id.famos.app.core.data.AssetRepository
 import id.famos.app.core.data.BillRepository
 import id.famos.app.core.data.RecordRepository
+import id.famos.app.core.data.StockRepository
 import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.diag.CrashLog
 import id.famos.app.core.photo.PhotoStore
@@ -15,6 +16,7 @@ import id.famos.app.core.reminder.AssetReminderSource
 import id.famos.app.core.reminder.BillReminderSource
 import id.famos.app.core.reminder.DailyAlarmScheduler
 import id.famos.app.core.reminder.ReminderRunner
+import id.famos.app.core.reminder.StockReminderSource
 import id.famos.app.core.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +35,8 @@ class AppContainer(val context: Context) {
 
     val assets by lazy { AssetRepository(db, clock) }
     val bills by lazy { BillRepository(db, clock) }
-    val records by lazy { RecordRepository(db, clock) }
+    val stock by lazy { StockRepository(db, clock) }
+    val records by lazy { RecordRepository(db, clock, stock) }
 
     val photos by lazy { PhotoStore(context) }
     val crashLog by lazy { CrashLog(context.filesDir) }
@@ -42,7 +45,7 @@ class AppContainer(val context: Context) {
     val notifier by lazy { AndroidNotifier(context) }
     val reminderRunner by lazy {
         ReminderRunner(
-            sources = listOf(AssetReminderSource(db, assets), BillReminderSource(db, bills)),
+            sources = listOf(AssetReminderSource(db, assets), BillReminderSource(db, bills), StockReminderSource(db, stock)),
             db = db,
             notifier = notifier,
             settings = settings,
