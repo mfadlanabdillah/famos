@@ -1,16 +1,56 @@
 package id.famos.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.Text
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import id.famos.app.core.domain.RefType
+import id.famos.app.core.ui.FamosTheme
+import id.famos.app.feature.onboarding.OnboardingScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private var deepLink by mutableStateOf<DeepLink?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { Text("FamOS") }
+        if (savedInstanceState == null) deepLink = intent.toDeepLink()
+        val container = famosContainer
+        setContent {
+            FamosTheme {
+                val settings by container.settings.settings.collectAsState(initial = null)
+                val scope = rememberCoroutineScope()
+                val s = settings ?: return@FamosTheme
+                if (!s.onboardingDone) {
+                    OnboardingScreen(onDone = {
+                        scope.launch {
+                            container.settings.setOnboardingDone()
+                            container.alarmScheduler.scheduleNext()
+                        }
+                    })
+                } else {
+                    FamosNav(deepLink, onDeepLinkHandled = { deepLink = null })
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.toDeepLink()?.let { deepLink = it }
+    }
+
+    private fun Intent.toDeepLink(): DeepLink? {
+        val type = getStringExtra(EXTRA_REF_TYPE)?.let { runCatching { RefType.valueOf(it) }.getOrNull() } ?: return null
+        val id = getStringExtra(EXTRA_REF_ID) ?: return null
+        return DeepLink(type, id)
     }
 
     companion object {

@@ -1,0 +1,278 @@
+package id.famos.app.feature.bill
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import id.famos.app.core.db.BillEntity
+import id.famos.app.core.db.RecordEntity
+import id.famos.app.core.di.AppContainer
+import id.famos.app.core.domain.DueCalculator
+import id.famos.app.core.domain.Validation
+import id.famos.app.core.time.daysBetween
+import id.famos.app.core.ui.ConfirmDialog
+import id.famos.app.core.ui.DateField
+import id.famos.app.core.ui.DueBadge
+import id.famos.app.core.ui.EmptyState
+import id.famos.app.core.ui.FormTextField
+import id.famos.app.core.ui.LabeledValue
+import id.famos.app.core.ui.SectionHeader
+import id.famos.app.core.ui.famosViewModel
+import id.famos.app.core.ui.formatDate
+import id.famos.app.core.ui.formatRupiah
+import id.famos.app.core.ui.formatThousands
+import id.famos.app.core.ui.parseAmount
+import id.famos.app.feature.record.RecordRow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+
+fun intervalLabel(months: Int) = when (months) {
+    1 -> "Bulanan"
+    3 -> "Tiap 3 bulan"
+    6 -> "Tiap 6 bulan"
+    12 -> "Tahunan"
+    else -> "Tiap $months bulan"
+}
+
+private fun activeDue(bill: BillEntity, records: List<RecordEntity>): LocalDate =
+    DueCalculator.billActiveDue(bill.firstDueDate, bill.intervalMonths, records.filter { it.refId == bill.id }.map { it.periodDueDate }.toSet())
+
+data class BillRow(val bill: BillEntity, val due: LocalDate)
+
+class BillListViewModel(private val c: AppContainer) : ViewModel() {
+    val rows: StateFlow<List<BillRow>?> = combine(c.bills.observeAll(), c.db.recordDao().observeActive()) { bills, records ->
+        bills.map { BillRow(it, activeDue(it, records)) }.sortedBy { it.due }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    fun today(): LocalDate = LocalDate.now(c.clock)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
+    val vm = famosViewModel { BillListViewModel(it) }
+    val rows by vm.rows.collectAsStateWithLifecycle()
+    val today = vm.today()
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Tagihan") }) },
+        floatingActionButton = { FloatingActionButton(onClick = onAdd) { Icon(Icons.Default.Add, contentDescription = "Tambah tagihan") } },
+    ) { padding ->
+        val list = rows
+        when {
+            list == null -> Unit
+            list.isEmpty() -> EmptyState("Belum ada tagihan.\nTambahkan IPL, listrik, cicilan, atau pajak.", Modifier.padding(padding))
+            else -> LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+                items(list, key = { it.bill.id }) { row ->
+                    Row(Modifier.fillMaxWidth().clickable { onOpen(row.bill.id) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(row.bill.name, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "${formatRupiah(row.bill.amount)} · ${formatDate(row.due)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        DueBadge(daysBetween(today, row.due))
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+class BillDetailViewModel(private val c: AppContainer, val id: String) : ViewModel() {
+    val bill: StateFlow<BillEntity?> = c.bills.observe(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val records: StateFlow<List<RecordEntity>> = c.records.observeFor(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    fun due(b: BillEntity, records: List<RecordEntity>) = activeDue(b, records)
+    fun today(): LocalDate = LocalDate.now(c.clock)
+    fun delete(onDone: () -> Unit) = viewModelScope.launch { c.bills.softDelete(id); onDone() }
+    fun deleteRecord(r: RecordEntity) = viewModelScope.launch { c.records.softDelete(r.id) }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onPay: () -> Unit) {
+    val vm = famosViewModel(key = "bill-$id") { BillDetailViewModel(it, id) }
+    val bill by vm.bill.collectAsStateWithLifecycle()
+    val records by vm.records.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf(false) }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(bill?.name ?: "Tagihan") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+                actions = {
+                    IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Ubah") }
+                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, contentDescription = "Hapus") }
+                },
+            )
+        },
+    ) { padding ->
+        val b = bill ?: return@Scaffold
+        val due = vm.due(b, records)
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            item {
+                Column(Modifier.padding(16.dp)) {
+                    LabeledValue("Nominal", formatRupiah(b.amount))
+                    LabeledValue("Frekuensi", intervalLabel(b.intervalMonths))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LabeledValue("Jatuh tempo berikutnya", formatDate(due))
+                        Spacer(Modifier.width(12.dp))
+                        DueBadge(daysBetween(vm.today(), due))
+                    }
+                    b.accountRef?.let { LabeledValue("Rekening tujuan", it) }
+                    b.penaltyNote?.let { LabeledValue("Denda", it) }
+                    b.note?.let { LabeledValue("Catatan", it) }
+                    Spacer(Modifier.padding(4.dp))
+                    Button(onClick = onPay) { Text("Tandai lunas (${formatDate(due)})") }
+                }
+            }
+            item { SectionHeader("Riwayat pembayaran", records.size) }
+            if (records.isEmpty()) item { Text("Belum ada riwayat.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(records, key = { it.id }) { RecordRow(it, "Dibayar", vm::deleteRecord) }
+        }
+    }
+    if (confirmDelete) {
+        ConfirmDialog(
+            title = "Hapus tagihan?",
+            text = "${bill?.name} dan pengingatnya akan dihapus. Riwayat tetap tersimpan di backup.",
+            confirm = "Hapus",
+            onConfirm = { confirmDelete = false; vm.delete(onBack) },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+}
+
+data class BillForm(
+    val name: String = "",
+    val amount: String = "",
+    val firstDueDate: LocalDate = LocalDate.now(),
+    val intervalMonths: String = "1",
+    val accountRef: String = "",
+    val penaltyNote: String = "",
+    val note: String = "",
+    val errors: Map<String, String> = emptyMap(),
+)
+
+class BillFormViewModel(private val c: AppContainer, private val id: String?) : ViewModel() {
+    private var original: BillEntity? = null
+    var form by mutableStateOf(BillForm(firstDueDate = LocalDate.now(c.clock)))
+        private set
+    var loaded by mutableStateOf(id == null)
+        private set
+
+    init {
+        if (id != null) viewModelScope.launch {
+            c.bills.get(id)?.let { b ->
+                original = b
+                form = BillForm(b.name, formatThousands(b.amount), b.firstDueDate, b.intervalMonths.toString(), b.accountRef.orEmpty(), b.penaltyNote.orEmpty(), b.note.orEmpty())
+            }
+            loaded = true
+        }
+    }
+
+    fun update(f: BillForm) { form = f.copy(errors = emptyMap()) }
+
+    fun save(onDone: () -> Unit) {
+        val f = form
+        val amount = parseAmount(f.amount)
+        val interval = f.intervalMonths.toIntOrNull()
+        val errors = buildMap {
+            Validation.name(f.name)?.let { put("name", it) }
+            Validation.amount(amount)?.let { put("amount", it) }
+            Validation.intervalMonths(interval)?.let { put("interval", it) }
+        }
+        if (errors.isNotEmpty()) { form = f.copy(errors = errors); return }
+        val now = Instant.now(c.clock)
+        val base = original ?: BillEntity(name = "", amount = 1, firstDueDate = f.firstDueDate, intervalMonths = 1, createdAt = now, updatedAt = now)
+        val entity = base.copy(
+            name = f.name.trim(), amount = amount!!, firstDueDate = f.firstDueDate, intervalMonths = interval!!,
+            accountRef = f.accountRef.trim().ifBlank { null }, penaltyNote = f.penaltyNote.trim().ifBlank { null }, note = f.note.trim().ifBlank { null },
+        )
+        viewModelScope.launch { c.bills.save(entity); onDone() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun BillFormScreen(id: String?, onBack: () -> Unit) {
+    val vm = famosViewModel(key = "bill-form-$id") { BillFormViewModel(it, id) }
+    val f = vm.form
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (id == null) "Tambah tagihan" else "Ubah tagihan") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali") } },
+            )
+        },
+    ) { padding ->
+        if (!vm.loaded) return@Scaffold
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FormTextField(f.name, { vm.update(f.copy(name = it)) }, "Nama (mis. Listrik, IPL, Cicilan motor)", f.errors["name"])
+            FormTextField(
+                f.amount,
+                { vm.update(f.copy(amount = parseAmount(it)?.let(::formatThousands).orEmpty())) },
+                "Nominal (Rp)", f.errors["amount"], numericKeyboard = true,
+            )
+            DateField("Jatuh tempo pertama", f.firstDueDate, { vm.update(f.copy(firstDueDate = it)) })
+            Text("Frekuensi", style = MaterialTheme.typography.labelLarge)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 3, 6, 12).forEach { m ->
+                    FilterChip(selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) }, label = { Text(intervalLabel(m)) })
+                }
+            }
+            FormTextField(f.intervalMonths, { vm.update(f.copy(intervalMonths = it)) }, "Interval (bulan)", f.errors["interval"], number = true)
+            FormTextField(f.accountRef, { vm.update(f.copy(accountRef = it)) }, "Rekening / ID pelanggan (opsional)")
+            FormTextField(f.penaltyNote, { vm.update(f.copy(penaltyNote = it)) }, "Catatan denda (opsional)")
+            FormTextField(f.note, { vm.update(f.copy(note = it)) }, "Catatan (opsional)", singleLine = false)
+            Button(onClick = { vm.save(onBack) }, modifier = Modifier.fillMaxWidth()) { Text("Simpan") }
+        }
+    }
+}
