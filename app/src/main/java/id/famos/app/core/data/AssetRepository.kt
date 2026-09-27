@@ -6,12 +6,16 @@ import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.RefType
+import id.famos.app.core.sync.NoSync
+import id.famos.app.core.sync.SyncSink
+import id.famos.app.core.sync.SyncedWrites
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 
-class AssetRepository(private val db: FamosDatabase, private val clock: Clock) {
+class AssetRepository(private val db: FamosDatabase, private val clock: Clock, sync: SyncSink = NoSync) {
+    private val writes = SyncedWrites(db, sync)
     private val dao = db.assetDao()
 
     fun observeAll(): Flow<List<AssetEntity>> = dao.observeActive()
@@ -27,13 +31,13 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock) {
     suspend fun save(asset: AssetEntity) {
         val existing = dao.get(asset.id)
         val now = Instant.now(clock)
-        dao.upsert(asset.copy(createdAt = existing?.createdAt ?: now, updatedAt = now))
+        writes.asset(asset.copy(createdAt = existing?.createdAt ?: now, updatedAt = now))
     }
 
     suspend fun softDelete(id: String) {
         val asset = dao.get(id) ?: return
         val now = Instant.now(clock)
-        dao.upsert(asset.copy(deletedAt = now, updatedAt = now))
+        writes.asset(asset.copy(deletedAt = now, updatedAt = now))
     }
 
     /** Updates the odometer. Throws [IllegalArgumentException] when [km] is lower than the current km. */
@@ -41,7 +45,7 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock) {
         val asset = requireNotNull(dao.get(id)) { "Aset tidak ditemukan" }
         require(km >= 0) { "Km tidak valid" }
         require(asset.currentKm == null || km >= asset.currentKm) { "Km tidak boleh turun" }
-        dao.upsert(asset.copy(currentKm = km, updatedAt = Instant.now(clock)))
+        writes.asset(asset.copy(currentKm = km, updatedAt = Instant.now(clock)))
     }
 
     suspend fun completeService(
@@ -54,7 +58,7 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock) {
     ) = db.withTransaction {
         val asset = requireNotNull(dao.get(id)) { "Aset tidak ditemukan" }
         val now = Instant.now(clock)
-        db.recordDao().upsert(
+        writes.record(
             RecordEntity(
                 refType = RefType.ASSET,
                 refId = id,
@@ -69,7 +73,7 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock) {
             ),
         )
         val newCurrent = listOfNotNull(asset.currentKm, km).maxOrNull()
-        dao.upsert(
+        writes.asset(
             asset.copy(
                 lastServiceDate = doneAt,
                 lastServiceKm = km ?: asset.currentKm ?: asset.lastServiceKm,

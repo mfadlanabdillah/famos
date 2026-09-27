@@ -64,6 +64,9 @@ interface RecordDao {
     @Query("SELECT doneAt FROM records WHERE refId = :refId AND deletedAt IS NULL")
     suspend fun doneDates(refId: String): List<LocalDate>
 
+    @Query("SELECT * FROM records WHERE refId = :refId AND deletedAt IS NULL")
+    suspend fun activeFor(refId: String): List<RecordEntity>
+
     @Query("SELECT * FROM records WHERE id = :id")
     suspend fun get(id: String): RecordEntity?
 

@@ -5,12 +5,16 @@ import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.RefType
+import id.famos.app.core.sync.NoSync
+import id.famos.app.core.sync.SyncSink
+import id.famos.app.core.sync.SyncedWrites
 import kotlinx.coroutines.flow.Flow
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 
-class BillRepository(private val db: FamosDatabase, private val clock: Clock) {
+class BillRepository(private val db: FamosDatabase, private val clock: Clock, sync: SyncSink = NoSync) {
+    private val writes = SyncedWrites(db, sync)
     private val dao = db.billDao()
 
     fun observeAll(): Flow<List<BillEntity>> = dao.observeActive()
@@ -23,20 +27,20 @@ class BillRepository(private val db: FamosDatabase, private val clock: Clock) {
     suspend fun save(bill: BillEntity) {
         val existing = dao.get(bill.id)
         val now = Instant.now(clock)
-        dao.upsert(bill.copy(createdAt = existing?.createdAt ?: now, updatedAt = now))
+        writes.bill(bill.copy(createdAt = existing?.createdAt ?: now, updatedAt = now))
     }
 
     suspend fun softDelete(id: String) {
         val bill = dao.get(id) ?: return
         val now = Instant.now(clock)
-        dao.upsert(bill.copy(deletedAt = now, updatedAt = now))
+        writes.bill(bill.copy(deletedAt = now, updatedAt = now))
     }
 
     /** Closes the active (earliest unpaid) cycle. */
     suspend fun markPaid(id: String, doneAt: LocalDate, amount: Long?, note: String?, photoPath: String?) {
         val bill = requireNotNull(dao.get(id)) { "Tagihan tidak ditemukan" }
         val now = Instant.now(clock)
-        db.recordDao().upsert(
+        writes.record(
             RecordEntity(
                 refType = RefType.BILL,
                 refId = id,

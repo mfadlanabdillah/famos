@@ -23,6 +23,10 @@ import id.famos.app.core.reminder.DailyAlarmScheduler
 import id.famos.app.core.reminder.ReminderRunner
 import id.famos.app.core.reminder.StockReminderSource
 import id.famos.app.core.settings.SettingsStore
+import id.famos.app.core.sync.RemoteStore
+import id.famos.app.core.sync.SyncConfigStore
+import id.famos.app.core.sync.SyncManager
+import id.famos.app.core.sync.UnavailableRemoteStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -31,6 +35,7 @@ import java.time.Clock
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 private val Context.aiDataStore by preferencesDataStore(name = "ai")
+private val Context.syncDataStore by preferencesDataStore(name = "sync")
 
 class AppContainer(val context: Context) {
     val clock: Clock = Clock.systemDefaultZone()
@@ -39,10 +44,14 @@ class AppContainer(val context: Context) {
     val db: FamosDatabase by lazy { FamosDatabase.build(context) }
     val settings: SettingsStore by lazy { SettingsStore(context.settingsDataStore) }
 
-    val assets by lazy { AssetRepository(db, clock) }
-    val bills by lazy { BillRepository(db, clock) }
-    val stock by lazy { StockRepository(db, clock) }
-    val records by lazy { RecordRepository(db, clock, stock) }
+    val syncConfig by lazy { SyncConfigStore(context.syncDataStore) }
+    val remoteStore: RemoteStore by lazy { UnavailableRemoteStore }
+    val sync by lazy { SyncManager(db, remoteStore, syncConfig, clock) }
+
+    val assets by lazy { AssetRepository(db, clock, sync) }
+    val bills by lazy { BillRepository(db, clock, sync) }
+    val stock by lazy { StockRepository(db, clock, sync) }
+    val records by lazy { RecordRepository(db, clock, stock, sync) }
 
     val photos by lazy { PhotoStore(context) }
     val crashLog by lazy { CrashLog(context.filesDir) }
