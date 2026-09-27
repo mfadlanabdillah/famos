@@ -85,6 +85,11 @@ import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import id.famos.app.feature.record.RecordRow
+import id.famos.app.core.ui.components.IllustratedEmpty
+import id.famos.app.core.ui.components.IllustrationKind
+import id.famos.app.core.ui.components.InfoGrid
+import id.famos.app.core.ui.components.StatusHeader
+import id.famos.app.core.ui.relativeDays
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -172,7 +177,7 @@ fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
         val list = rows
         when {
             list == null -> Unit
-            list.isEmpty() -> EmptyState("Belum ada stok.\nTambahkan gas, galon, beras, atau sabun.", Modifier.padding(padding))
+            list.isEmpty() -> IllustratedEmpty(IllustrationKind.NO_STOCK, "Belum ada stok.", "Tambahkan gas, galon, beras, atau sabun.", Modifier.padding(padding).padding(top = Spacing.xl))
             else -> LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
                 items(list, key = { it.item.id }) { row ->
                     StockCard(
@@ -294,29 +299,35 @@ fun StockDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit) {
         val days = daysBetween(vm.today(), status.effectiveDue)
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
+                StatusHeader(
+                    category = FamosTheme.colors.stock,
+                    emoji = it.icon,
+                    caption = "Perkiraan habis",
+                    status = stockDueText(days),
+                    statusColor = FamosTheme.colors.due(days).takeIf { days <= 0 } ?: FamosTheme.colors.onSurface,
+                    sub = formatDate(status.effectiveDue),
+                    progressLabel = "Terpakai ${(status.usage * 100).toInt()}% dari siklus",
+                    progress = status.usage,
+                    progressColor = FamosTheme.colors.usage(status.level),
+                ) {
+                    PrimaryButton("✓ Isi ulang", { actionState.refillFor = it.target() }, Modifier.weight(1f))
+                    if (status.level == UsageLevel.EMPTY) GhostButton("Masih ada", { actionState.snoozeFor = it.target() })
+                }
+            }
+            item {
+                InfoGrid(
+                    listOfNotNull(
+                        "Terakhir diisi" to formatDate(it.lastRefillDate),
+                        "Interval" to "±${status.intervalDays} hari",
+                        "Sumber" to if (status.source == IntervalSource.HISTORY) "${minOf(status.historyCount, 3)} isi ulang" else "Tebakan awal",
+                        it.snoozedUntil?.takeIf { s -> s > status.estimatedEmpty }?.let { s -> "Ditunda sampai" to formatDate(s) },
+                    ),
+                )
+            }
+            if (!it.note.isNullOrBlank() || it.updatedByName != null) item {
                 InfoCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CategoryBadge(FamosTheme.colors.stock, emoji = it.icon)
-                        Spacer(Modifier.width(Spacing.m))
-                        Column(Modifier.weight(1f)) {
-                            Text(stockDueText(days), style = MaterialTheme.typography.titleMedium, color = FamosTheme.colors.due(days))
-                            Text("Perkiraan habis ${formatDate(status.effectiveDue)}", style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    UsageBar(status.usage, FamosTheme.colors.usage(status.level), Modifier.padding(vertical = Spacing.m))
-                    LabeledValue("Terakhir diisi", formatDate(it.lastRefillDate))
-                    LabeledValue(
-                        "Interval",
-                        "±${status.intervalDays} hari · " +
-                            if (status.source == IntervalSource.HISTORY) "dari ${minOf(status.historyCount, 3)} isi ulang terakhir" else "tebakan awal",
-                    )
-                    it.snoozedUntil?.takeIf { s -> s > status.estimatedEmpty }?.let { s -> LabeledValue("Ditunda sampai", formatDate(s)) }
                     it.note?.let { n -> LabeledValue("Catatan", n) }
                     ChangedBy(it.updatedByName, it.updatedAt)
-                    Row(Modifier.padding(top = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                        PrimaryButton("Isi ulang", { actionState.refillFor = it.target() })
-                        if (status.level == UsageLevel.EMPTY) GhostButton("Masih ada", { actionState.snoozeFor = it.target() })
-                    }
                 }
             }
             item { SectionHeader("Riwayat isi ulang", records.size) }

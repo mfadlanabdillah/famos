@@ -54,6 +54,15 @@ import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.feature.account.AccountSection
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import id.famos.app.core.ui.components.SettingsGroup
+import id.famos.app.core.ui.components.SettingsRow
+import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.settings.ThemeMode
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Spacing
@@ -159,71 +168,85 @@ fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite:
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Pengaturan") }) }, snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState())) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = Spacing.xl)) {
             AccountSection(onSignIn, onJoin, onInvite, onMessage = { snackbar.showSnackbar(it) })
-            HorizontalDivider()
 
             SectionHeader("TAMPILAN")
-            Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Row(
+                Modifier.padding(horizontal = Spacing.m).fillMaxWidth()
+                    .clip(RoundedCornerShape(Radius.m)).background(FamosTheme.colors.surface).padding(Spacing.xs),
+            ) {
                 listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap").forEach { (mode, label) ->
-                    FilterChip(
-                        selected = s.themeMode == mode,
-                        onClick = { vm.setThemeMode(mode) },
-                        label = { Text(label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = FamosTheme.colors.primary,
-                            selectedLabelColor = FamosTheme.colors.onPrimary,
-                        ),
-                    )
+                    val selected = s.themeMode == mode
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(Radius.s))
+                            .background(if (selected) FamosTheme.colors.primary else Color.Transparent)
+                            .clickable { vm.setThemeMode(mode) }
+                            .padding(vertical = Spacing.s),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (selected) FamosTheme.colors.onPrimary else FamosTheme.colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            HorizontalDivider()
 
             AiSettingsSection()
-            HorizontalDivider()
 
-            SectionHeader("PENGINGAT")
-            Item("Jam notifikasi", s.notifyTime.format(TIME)) { timeDialog = true }
-            Item("Uji notifikasi", "Kirim notifikasi contoh sekarang") { vm.testNotification() }
-            Item("Optimasi baterai", "Buka pengaturan baterai agar pengingat tidak dimatikan sistem (penting di Xiaomi, Oppo, Vivo)") {
-                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            }
-            HorizontalDivider()
-
-            SectionHeader("BACKUP")
-            Item("Ekspor backup", "Simpan semua data dan foto ke file .zip") {
-                exportLauncher.launch("famos-backup-${LocalDate.now()}.zip")
-            }
-            Item("Impor backup", "Ganti semua data dengan isi file backup") {
-                importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
-            }
-            Item(
-                "Folder backup otomatis",
-                s.autoBackupTreeUri?.let { "Aktif, mingguan: ${Uri.parse(it).lastPathSegment}" } ?: "Belum dipilih. Ketuk untuk memilih folder (mis. Google Drive).",
-            ) { folderLauncher.launch(null) }
-            if (s.autoBackupTreeUri != null) {
-                Item("Backup sekarang", "Terakhir: ${formatInstant(s.lastAutoBackupAt)}" + (s.lastAutoBackupError?.let { "\nGagal: $it" } ?: "")) { vm.backupNow() }
-                Item("Matikan backup otomatis", "Berhenti menulis backup mingguan") { vm.setBackupFolder(null) }
-            }
-            HorizontalDivider()
-
-            SectionHeader("DIAGNOSTIK")
-            Info("Run terakhir", formatInstant(s.lastRunAt))
-            Info("Run berikutnya", formatInstant(s.nextRunAt))
-            Info("Izin notifikasi", if (canNotify) "Aktif" else "Mati")
-            Info("Alarm tepat waktu", if (canExact) "Aktif" else "Mati (pengingat bisa telat)")
-            if (!canNotify) {
-                Item("Aktifkan notifikasi", "Buka pengaturan notifikasi aplikasi") {
-                    context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            SettingsGroup("PENGINGAT") {
+                SettingsRow("⏰", "Jam notifikasi", value = s.notifyTime.format(TIME)) { timeDialog = true }
+                SettingsRow("🔔", "Uji notifikasi", "Kirim notifikasi contoh sekarang") { vm.testNotification() }
+                SettingsRow("🔋", "Optimasi baterai", "Penting di Xiaomi, Oppo, Vivo", divider = false) {
+                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
                 }
             }
-            if (!canExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Item("Aktifkan alarm tepat waktu", "Buka pengaturan alarm") {
-                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}")))
+
+            SettingsGroup("BACKUP") {
+                SettingsRow("📤", "Ekspor backup", "Semua data dan foto ke file .zip") {
+                    exportLauncher.launch("famos-backup-${LocalDate.now()}.zip")
+                }
+                SettingsRow("📥", "Impor backup", "Ganti semua data dengan isi file backup") {
+                    importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                }
+                SettingsRow(
+                    "🗂️", "Backup otomatis mingguan",
+                    s.autoBackupTreeUri?.let { "Folder: ${Uri.parse(it).lastPathSegment}" } ?: "Belum aktif. Ketuk untuk memilih folder.",
+                    statusDot = when {
+                        s.autoBackupTreeUri == null -> null
+                        s.lastAutoBackupError != null -> FamosTheme.colors.statusOverdue
+                        else -> FamosTheme.colors.statusOk
+                    },
+                    divider = s.autoBackupTreeUri != null,
+                ) { folderLauncher.launch(null) }
+                if (s.autoBackupTreeUri != null) {
+                    SettingsRow("💾", "Backup sekarang", "Terakhir: ${formatInstant(s.lastAutoBackupAt)}" + (s.lastAutoBackupError?.let { "\nGagal: $it" } ?: "")) { vm.backupNow() }
+                    SettingsRow("⏹️", "Matikan backup otomatis", divider = false) { vm.setBackupFolder(null) }
                 }
             }
-            Item("Crash terakhir", if (crash == null) "Tidak ada" else "Ada. Ketuk untuk melihat.") { if (crash != null) crashDialog = true }
-            Info("Versi", BuildConfig.VERSION_NAME)
+
+            SettingsGroup("DIAGNOSTIK") {
+                SettingsRow("🕗", "Run terakhir", value = formatInstant(s.lastRunAt))
+                SettingsRow("⏭️", "Run berikutnya", value = formatInstant(s.nextRunAt))
+                SettingsRow(
+                    "🔔", "Izin notifikasi", value = if (canNotify) "Aktif" else "Mati",
+                    statusDot = if (canNotify) FamosTheme.colors.statusOk else FamosTheme.colors.statusOverdue,
+                    onClick = if (canNotify) null else {
+                        { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                    },
+                )
+                SettingsRow(
+                    "⏰", "Alarm tepat waktu", value = if (canExact) "Aktif" else "Mati",
+                    statusDot = if (canExact) FamosTheme.colors.statusOk else FamosTheme.colors.statusOverdue,
+                    onClick = if (canExact || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) null else {
+                        { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))) }
+                    },
+                )
+                SettingsRow("🐞", "Crash terakhir", value = if (crash == null) "Tidak ada" else "Ada", onClick = if (crash != null) { { crashDialog = true } } else null)
+                SettingsRow("ℹ️", "Versi", value = BuildConfig.VERSION_NAME, divider = false)
+            }
         }
     }
 

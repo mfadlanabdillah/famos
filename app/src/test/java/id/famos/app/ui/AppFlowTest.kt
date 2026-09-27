@@ -53,7 +53,7 @@ class AppFlowTest {
 
         rule.onNodeWithContentDescription("Tandai lunas Listrik").performScrollTo().performClick()
         waitForText("Bayar Listrik")
-        rule.onNodeWithText("Simpan").performScrollTo().performClick()
+        rule.onNodeWithText("✓ Tandai lunas").performScrollTo().performClick()
         waitForText("Semua aman")
 
         rule.onNodeWithText("Aset").performClick()

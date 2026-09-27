@@ -71,6 +71,11 @@ import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.feature.record.RecordRow
+import id.famos.app.core.ui.components.IllustratedEmpty
+import id.famos.app.core.ui.components.IllustrationKind
+import id.famos.app.core.ui.components.InfoGrid
+import id.famos.app.core.ui.components.StatusHeader
+import id.famos.app.core.ui.relativeDays
 import androidx.compose.foundation.layout.PaddingValues
 import id.famos.app.core.ui.components.CategoryBadge
 import id.famos.app.core.ui.components.GhostButton
@@ -122,7 +127,7 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
         val list = rows
         when {
             list == null -> Unit
-            list.isEmpty() -> EmptyState("Belum ada aset.\nTambahkan motor, mobil, AC, atau mesin cuci.", Modifier.padding(padding))
+            list.isEmpty() -> IllustratedEmpty(IllustrationKind.NO_ITEMS, "Belum ada aset.", "Tambahkan motor, mobil, AC, atau mesin cuci.", Modifier.padding(padding).padding(top = Spacing.xl))
             else -> LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(top = Spacing.xs, bottom = 88.dp)) {
                 items(list, key = { it.asset.id }) { row ->
                     val colors = FamosTheme.colors
@@ -186,32 +191,46 @@ fun AssetDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onComp
         val due = vm.due(a)
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
+                val days = daysBetween(vm.today(), due)
+                val kmDue = DueCalculator.kmDue(a.currentKm, a.lastServiceKm, a.intervalKm)
+                val kmUsed = if (a.currentKm != null && a.lastServiceKm != null) a.currentKm - a.lastServiceKm else null
+                StatusHeader(
+                    category = FamosTheme.colors.service,
+                    icon = a.type.icon(),
+                    caption = "Servis berikutnya",
+                    status = relativeDays(days),
+                    statusColor = FamosTheme.colors.due(days).takeIf { days <= 0 } ?: FamosTheme.colors.onSurface,
+                    sub = formatDate(due) + if (kmDue) " · batas km tercapai" else "",
+                    progressLabel = if (kmUsed != null && a.intervalKm != null) "Km sejak servis: ${formatThousands(kmUsed.toLong())} / ${formatThousands(a.intervalKm.toLong())} km" else null,
+                    progress = if (kmUsed != null && a.intervalKm != null) kmUsed.toFloat() / a.intervalKm else null,
+                    progressColor = if (kmDue) FamosTheme.colors.statusOverdue else FamosTheme.colors.service.fg,
+                ) {
+                    PrimaryButton("✓ Servis selesai", onComplete, Modifier.weight(1f))
+                    if (a.type == AssetType.VEHICLE) GhostButton("Update km", { kmDialog = true })
+                }
+            }
+            item {
+                InfoGrid(
+                    listOfNotNull(
+                        "Tipe" to a.type.label(),
+                        a.plate?.takeIf { it.isNotBlank() }?.let { "Plat" to it },
+                        "Servis terakhir" to formatDate(a.lastServiceDate),
+                        "Interval" to "${a.intervalMonths} bln" + (a.intervalKm?.let { " / ${formatThousands(it.toLong())} km" } ?: ""),
+                        a.currentKm?.let { "Km sekarang" to formatThousands(it.toLong()) },
+                        a.lastServiceKm?.let { "Km servis terakhir" to formatThousands(it.toLong()) },
+                    ),
+                )
+            }
+            if (!a.note.isNullOrBlank() || a.updatedByName != null) item {
                 InfoCard {
-                    LabeledValue("Tipe", a.type.label())
-                    a.plate?.takeIf { it.isNotBlank() }?.let { LabeledValue("Plat nomor", it) }
-                    LabeledValue("Servis terakhir", formatDate(a.lastServiceDate))
-                    LabeledValue("Interval", "Setiap ${a.intervalMonths} bulan" + (a.intervalKm?.let { " atau ${formatThousands(it.toLong())} km" } ?: ""))
-                    a.currentKm?.let { LabeledValue("Km saat ini", formatThousands(it.toLong()) + " km") }
-                    a.lastServiceKm?.let { LabeledValue("Km saat servis terakhir", formatThousands(it.toLong()) + " km") }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LabeledValue("Servis berikutnya", formatDate(due))
-                        Spacer(Modifier.width(12.dp))
-                        DueBadge(daysBetween(vm.today(), due))
-                    }
-                    if (DueCalculator.kmDue(a.currentKm, a.lastServiceKm, a.intervalKm)) {
-                        Text("Batas km servis sudah tercapai.", color = FamosTheme.colors.statusOverdue)
-                    }
                     a.note?.takeIf { it.isNotBlank() }?.let { LabeledValue("Catatan", it) }
                     ChangedBy(a.updatedByName, a.updatedAt)
-                    Spacer(Modifier.padding(4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                        PrimaryButton("Servis selesai", onComplete)
-                        if (a.type == AssetType.VEHICLE) GhostButton("Update km", { kmDialog = true })
-                    }
                 }
             }
             item { SectionHeader("Riwayat servis", records.size) }
-            if (records.isEmpty()) item { Text("Belum ada riwayat.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (records.isEmpty()) item {
+                IllustratedEmpty(IllustrationKind.EMPTY_HISTORY, "Belum ada riwayat", "Tandai \"Servis selesai\" setelah servis.")
+            }
             items(records, key = { it.id }) { RecordRow(it, "Servis", vm::deleteRecord) }
         }
     }

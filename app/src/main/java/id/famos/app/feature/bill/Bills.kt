@@ -61,6 +61,11 @@ import id.famos.app.core.ui.formatRupiah
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
 import id.famos.app.feature.record.RecordRow
+import id.famos.app.core.ui.components.IllustratedEmpty
+import id.famos.app.core.ui.components.IllustrationKind
+import id.famos.app.core.ui.components.InfoGrid
+import id.famos.app.core.ui.components.StatusHeader
+import id.famos.app.core.ui.relativeDays
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import id.famos.app.core.ui.components.CategoryBadge
@@ -111,7 +116,7 @@ fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
         val list = rows
         when {
             list == null -> Unit
-            list.isEmpty() -> EmptyState("Belum ada tagihan.\nTambahkan IPL, listrik, cicilan, atau pajak.", Modifier.padding(padding))
+            list.isEmpty() -> IllustratedEmpty(IllustrationKind.NO_ITEMS, "Belum ada tagihan.", "Tambahkan IPL, listrik, cicilan, atau pajak.", Modifier.padding(padding).padding(top = Spacing.xl))
             else -> LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(top = Spacing.xs, bottom = 88.dp)) {
                 items(list, key = { it.bill.id }) { row ->
                     val colors = FamosTheme.colors
@@ -167,24 +172,38 @@ fun BillDetailScreen(id: String, onBack: () -> Unit, onEdit: () -> Unit, onPay: 
         val due = vm.due(b, records)
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             item {
+                val days = daysBetween(vm.today(), due)
+                StatusHeader(
+                    category = FamosTheme.colors.bill,
+                    icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    caption = "Jatuh tempo berikutnya",
+                    status = relativeDays(days),
+                    statusColor = FamosTheme.colors.due(days).takeIf { days <= 0 } ?: FamosTheme.colors.onSurface,
+                    sub = "${formatDate(due)} · ${formatRupiah(b.amount)}",
+                ) {
+                    PrimaryButton("✓ Tandai lunas", onPay, Modifier.weight(1f))
+                }
+            }
+            item {
+                InfoGrid(
+                    listOfNotNull(
+                        "Nominal" to formatRupiah(b.amount),
+                        "Frekuensi" to intervalLabel(b.intervalMonths),
+                        b.accountRef?.let { "Rekening / ID" to it },
+                        b.penaltyNote?.let { "Denda" to it },
+                    ),
+                )
+            }
+            if (!b.note.isNullOrBlank() || b.updatedByName != null) item {
                 InfoCard {
-                    LabeledValue("Nominal", formatRupiah(b.amount))
-                    LabeledValue("Frekuensi", intervalLabel(b.intervalMonths))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        LabeledValue("Jatuh tempo berikutnya", formatDate(due))
-                        Spacer(Modifier.width(12.dp))
-                        DueBadge(daysBetween(vm.today(), due))
-                    }
-                    b.accountRef?.let { LabeledValue("Rekening tujuan", it) }
-                    b.penaltyNote?.let { LabeledValue("Denda", it) }
                     b.note?.let { LabeledValue("Catatan", it) }
                     ChangedBy(b.updatedByName, b.updatedAt)
-                    Spacer(Modifier.padding(4.dp))
-                    PrimaryButton("Tandai lunas (${formatDate(due)})", onPay)
                 }
             }
             item { SectionHeader("Riwayat pembayaran", records.size) }
-            if (records.isEmpty()) item { Text("Belum ada riwayat.", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (records.isEmpty()) item {
+                IllustratedEmpty(IllustrationKind.EMPTY_HISTORY, "Belum ada pembayaran", "Tandai lunas setelah membayar tagihan ini.")
+            }
             val duplicatePeriods = records.groupBy { it.periodDueDate }.filterValues { it.size > 1 }.keys
             items(records, key = { it.id }) { RecordRow(it, "Dibayar", vm::deleteRecord, duplicate = it.periodDueDate in duplicatePeriods) }
         }

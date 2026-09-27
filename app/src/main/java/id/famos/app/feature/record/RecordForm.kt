@@ -59,6 +59,12 @@ import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
 import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.PhotoPickerTile
+import id.famos.app.core.ui.components.StatusHeader
+import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.time.daysBetween
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Build
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -66,6 +72,10 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
     var title by mutableStateOf("")
         private set
     var dueLabel by mutableStateOf("")
+        private set
+    var itemName by mutableStateOf("")
+        private set
+    var dueDate by mutableStateOf<LocalDate?>(null)
         private set
     var isVehicle by mutableStateOf(false)
         private set
@@ -87,11 +97,15 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
             when (refType) {
                 RefType.BILL -> c.bills.get(refId)?.let { b ->
                     title = "Bayar ${b.name}"
+                    itemName = b.name
+                    dueDate = c.bills.activeDue(b)
                     dueLabel = formatDate(c.bills.activeDue(b))
                     amount = formatThousands(b.amount)
                 }
                 RefType.ASSET -> c.assets.get(refId)?.let { a ->
                     title = "Servis ${a.name}"
+                    itemName = a.name
+                    dueDate = c.assets.dueDate(a)
                     dueLabel = formatDate(c.assets.dueDate(a))
                     isVehicle = a.type == AssetType.VEHICLE
                     currentKm = a.currentKm
@@ -175,12 +189,22 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            LabeledValue(if (refType == RefType.BILL) "Periode jatuh tempo" else "Jadwal servis", vm.dueLabel)
-            DateField(if (refType == RefType.BILL) "Tanggal bayar" else "Tanggal servis", vm.doneAt, { vm.doneAt = it })
+            val bill = refType == RefType.BILL
+            val category = FamosTheme.colors.category(refType)
+            val late = vm.dueDate?.let { daysBetween(it, vm.doneAt) }?.takeIf { it > 0 }
+            StatusHeader(
+                category = category,
+                icon = if (bill) Icons.AutoMirrored.Filled.ReceiptLong else Icons.Default.Build,
+                caption = vm.itemName,
+                status = if (vm.amount.isBlank()) (if (bill) "Rp0" else "Tanpa biaya") else "Rp${vm.amount}",
+                statusColor = FamosTheme.colors.onSurface,
+                sub = (if (bill) "Periode ${vm.dueLabel}" else "Jadwal ${vm.dueLabel}") + (late?.let { " · telat $it hari" } ?: ""),
+            )
+            DateField(if (bill) "Tanggal bayar" else "Tanggal servis", vm.doneAt, { vm.doneAt = it })
             FormTextField(
                 vm.amount,
                 { vm.amount = parseAmount(it)?.let(::formatThousands).orEmpty() },
-                if (refType == RefType.BILL) "Nominal dibayar (Rp)" else "Biaya servis (Rp, opsional)",
+                if (bill) "Nominal dibayar (Rp)" else "Biaya servis (Rp, opsional)",
                 vm.errors["amount"], numericKeyboard = true,
             )
             if (vm.isVehicle) FormTextField(vm.km, { vm.km = it }, "Km saat servis", vm.errors["km"], number = true)
@@ -189,7 +213,7 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
             Text("Foto bukti (opsional, maks 5 MB)", style = MaterialTheme.typography.labelLarge)
             if (vm.photoPath != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Foto terlampir", Modifier.weight(1f))
+                    Text("📎 Foto terlampir", Modifier.weight(1f))
                     var preview by remember { mutableStateOf(false) }
                     TextButton(onClick = { preview = true }) { Text("Lihat") }
                     IconButton(onClick = vm::removePhoto) { Icon(Icons.Default.Close, contentDescription = "Hapus foto") }
@@ -197,26 +221,18 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
+                    PhotoPickerTile(Icons.Default.PhotoCamera, "Kamera", {
                         val target = context.famosContainer.photos.newCaptureFile()
                         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", target)
                         captureUri = uri.toString()
                         camera.launch(uri)
-                    }) {
-                        Icon(Icons.Default.PhotoCamera, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Kamera")
-                    }
-                    OutlinedButton(onClick = {
+                    }, Modifier.weight(1f))
+                    PhotoPickerTile(Icons.Default.PhotoLibrary, "Galeri", {
                         gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                    }) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Galeri")
-                    }
+                    }, Modifier.weight(1f))
                 }
             }
-            PrimaryButton("Simpan", { vm.save(onBack) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
+            PrimaryButton(if (refType == RefType.BILL) "✓ Tandai lunas" else "✓ Servis selesai", { vm.save(onBack) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
         }
     }
 }

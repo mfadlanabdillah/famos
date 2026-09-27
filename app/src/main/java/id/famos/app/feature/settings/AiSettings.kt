@@ -32,7 +32,8 @@ import id.famos.app.core.ai.AiConfig
 import id.famos.app.core.ai.AiMessage
 import id.famos.app.core.ai.AiValidation
 import id.famos.app.core.di.AppContainer
-import id.famos.app.core.ui.SectionHeader
+import id.famos.app.core.ui.components.SettingsGroup
+import id.famos.app.core.ui.components.SettingsRow
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.theme.FamosTheme
 import kotlinx.coroutines.flow.SharingStarted
@@ -112,20 +113,20 @@ fun AiSettingsSection() {
     var urlDialog by remember { mutableStateOf(false) }
     var modelDialog by remember { mutableStateOf(false) }
 
-    Column {
-        SectionHeader("AI")
-        Item("API key", vm.maskedKey ?: "Belum diisi. Ketuk untuk mengisi.") { keyDialog = true }
-        Item("Base URL", config.baseUrl) { urlDialog = true }
-        Item("Model", config.model) { modelDialog = true; vm.loadModels() }
-        Item(
-            "Tes koneksi",
+    SettingsGroup("AI") {
+        SettingsRow("🔑", "API key", if (vm.maskedKey == null) "Belum diisi. Ketuk untuk mengisi." else null, value = vm.maskedKey) { keyDialog = true }
+        SettingsRow("🌐", "Base URL", config.baseUrl) { urlDialog = true }
+        SettingsRow("🤖", "Model", config.model) { modelDialog = true; vm.loadModels() }
+        SettingsRow(
+            "🧪", "Tes koneksi",
             when {
                 vm.testing -> "Menguji…"
                 vm.testResult != null -> vm.testResult!!
-                else -> "Kirim permintaan kecil untuk memastikan key dan model valid"
+                else -> "Pastikan key dan model valid"
             },
+            divider = config.consent,
         ) { if (!vm.testing) vm.testConnection() }
-        if (config.consent) Item("Cabut persetujuan kirim data", "Analisis AI akan meminta persetujuan lagi") { vm.revokeConsent() }
+        if (config.consent) SettingsRow("🚫", "Cabut persetujuan kirim data", "Analisis AI akan meminta persetujuan lagi", divider = false) { vm.revokeConsent() }
     }
 
     if (keyDialog) {

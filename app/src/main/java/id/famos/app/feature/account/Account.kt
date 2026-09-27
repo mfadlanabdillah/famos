@@ -30,7 +30,8 @@ import id.famos.app.core.sync.LocalCounts
 import id.famos.app.core.sync.SyncConfig
 import id.famos.app.core.sync.SyncStatus
 import id.famos.app.core.ui.ConfirmDialog
-import id.famos.app.core.ui.SectionHeader
+import id.famos.app.core.ui.components.SettingsGroup
+import id.famos.app.core.ui.components.SettingsRow
 import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.famosViewModel
@@ -139,46 +140,47 @@ fun AccountSection(onSignIn: () -> Unit, onJoin: () -> Unit, onInvite: () -> Uni
     LaunchedEffect(Unit) { vm.messages.collect { onMessage(it) } }
     LaunchedEffect(user?.uid, config.householdId) { if (user != null && config.householdId == null && vm.available) vm.checkExisting() }
 
-    SectionHeader("AKUN & HOUSEHOLD")
     val u = user
-    when {
-        !vm.available -> Item("Sinkronisasi belum dikonfigurasi", "Versi app ini dibuat tanpa Firebase. Data hanya di HP ini.")
-        u == null -> Item("Mode lokal · Data hanya di HP ini", "Masuk untuk berbagi data dengan pasangan", onSignIn)
-        config.householdId == null -> {
-            Item(u.displayName, u.email ?: "Akun Google")
-            if (!u.verified) {
-                Text(
-                    "Cek email untuk verifikasi, lalu ketuk \"Sudah verifikasi\".",
-                    color = FamosTheme.colors.statusToday,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = Spacing.l),
-                )
-                Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    GhostButton("Kirim ulang", vm::resendVerification)
-                    GhostButton("Sudah verifikasi", vm::reload)
+    SettingsGroup("AKUN & HOUSEHOLD") {
+        when {
+            !vm.available -> SettingsRow("💾", "Sinkronisasi belum dikonfigurasi", "Data hanya tersimpan di HP ini.", divider = false)
+            u == null -> SettingsRow("👤", "Mode lokal · Data hanya di HP ini", "Masuk untuk berbagi data dengan pasangan", divider = false, onClick = onSignIn)
+            config.householdId == null -> {
+                SettingsRow("👤", u.displayName, u.email ?: "Akun Google")
+                if (!u.verified) {
+                    Text(
+                        "Cek email untuk verifikasi, lalu ketuk \"Sudah verifikasi\".",
+                        color = FamosTheme.colors.statusToday,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.xs),
+                    )
+                    Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        GhostButton("Kirim ulang", vm::resendVerification)
+                        GhostButton("Sudah verifikasi", vm::reload)
+                    }
                 }
+                vm.existing?.let { h ->
+                    SettingsRow("🏠", "Kamu anggota \"${h.name}\"", "Ketuk untuk menyambungkan HP ini") { reconnectDialog = true }
+                }
+                Row(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    PrimaryButton("Buat household", { createDialog = true }, enabled = u.verified && !vm.busy)
+                    GhostButton("Gabung", { if (u.verified) onJoin() })
+                }
+                SettingsRow("🚪", "Keluar akun", "Kembali ke mode lokal", divider = false, onClick = vm::signOut)
             }
-            vm.existing?.let { h ->
-                Item("Kamu anggota \"${h.name}\"", "Ketuk untuk menyambungkan HP ini") { reconnectDialog = true }
+            else -> {
+                val h = household
+                SettingsRow("🏠", h?.name ?: config.householdName ?: "Household", h?.members?.joinToString(", ") { it.name } ?: "Memuat anggota…")
+                val (statusText, dot) = when {
+                    status.error != null -> "Gangguan: ${status.error}" to FamosTheme.colors.statusOverdue
+                    status.pendingWrites -> "Menunggu koneksi" to FamosTheme.colors.statusToday
+                    status.lastSyncAt != null -> "Tersinkron · ${formatInstant(status.lastSyncAt)}" to FamosTheme.colors.statusOk
+                    else -> "Menyambungkan…" to FamosTheme.colors.statusToday
+                }
+                SettingsRow("🔄", "Sinkron", statusText, statusDot = dot, onClick = vm::syncNow)
+                if ((h?.members?.size ?: 1) < 2) SettingsRow("💌", "Undang pasangan", "Tampilkan QR dan kode undangan", onClick = onInvite)
+                SettingsRow("🚪", "Keluar household", "Berhenti sinkron. Data tetap ada di HP ini.", divider = false) { confirmLeave = true }
             }
-            Row(Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                PrimaryButton("Buat household", { createDialog = true }, enabled = u.verified && !vm.busy)
-                GhostButton("Gabung", { if (u.verified) onJoin() })
-            }
-            Item("Keluar akun", "Kembali ke mode lokal", vm::signOut)
-        }
-        else -> {
-            val h = household
-            Item(h?.name ?: config.householdName ?: "Household", h?.members?.joinToString(", ") { it.name } ?: "Memuat anggota…")
-            val statusText = when {
-                status.error != null -> "Gangguan sinkron: ${status.error}"
-                status.pendingWrites -> "Menunggu koneksi · ada perubahan belum terkirim"
-                status.lastSyncAt != null -> "Tersinkron · ${formatInstant(status.lastSyncAt)}"
-                else -> "Menyambungkan…"
-            }
-            Item("Status sinkron", statusText, vm::syncNow)
-            if ((h?.members?.size ?: 1) < 2) Item("Undang pasangan", "Tampilkan QR dan kode undangan", onInvite)
-            Item("Keluar household", "Berhenti sinkron. Data tetap ada di HP ini.") { confirmLeave = true }
         }
     }
 
