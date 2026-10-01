@@ -83,12 +83,15 @@ class SyncManager(
      * sent; the caller must not apply the server's older copies of those over local data.
      */
     suspend fun repair(collection: SyncCollection, remoteDocs: List<RemoteDoc>): Set<String> {
-        val remoteUpdated = remoteDocs.associate { it.id to (it.data["updatedAt"] as? Number)?.toLong() }
+        val byId = remoteDocs.associateBy { it.id }
         val stale = localDocs(collection, stampAs = null).filter { (id, data) ->
-            if (id !in remoteUpdated) return@filter true
+            val remote = byId[id]?.data ?: return@filter true
+            // A field-only edit of a document whose creation was rejected leaves a partial
+            // document (no createdAt) that other phones cannot read.
+            if (remote["createdAt"] == null) return@filter true
             val local = (data["updatedAt"] as? Number)?.toLong() ?: return@filter false
-            val remote = remoteUpdated[id] ?: return@filter true
-            local > remote
+            val remoteUpdated = (remote["updatedAt"] as? Number)?.toLong() ?: return@filter true
+            local > remoteUpdated
         }
         stale.forEach { (id, data) -> pushFull(collection, id, data) }
         return stale.mapTo(HashSet()) { it.first }

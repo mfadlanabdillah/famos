@@ -96,4 +96,28 @@ class SyncRepairTest {
         assertEquals("Makan & jajan", b.db.ledgerDao().category("cat-food")!!.name)
         a.close(); b.close()
     }
+
+    @Test fun partialDocumentFromRejectedCreateIsCompleted() = runTest {
+        val a = SyncTestDevice(server, backgroundScope, tmp.root)
+        val b = SyncTestDevice(server, backgroundScope, tmp.root)
+        a.join("u1", "Syafira"); b.join("u2", "Fadlan")
+        val ledger = LedgerRepository(a.db, a.clock, a.sync)
+        server.deny(SyncCollection.WALLETS)
+        ledger.saveWallet(wallet("bibit", "Tabungan Bibit"))
+        server.allowAll()
+        // Editing only the opening balance sends just the changed fields: the server now holds a partial document.
+        LedgerRepository(a.db, id.famos.app.testutil.fixedClock(LocalDate.of(2026, 9, 28)), a.sync)
+            .saveWallet(a.db.ledgerDao().wallet("bibit")!!.copy(openingBalance = 2_300_000))
+        val partial = server.collection("h1", SyncCollection.WALLETS).single { it.id == "bibit" }.data
+        assertEquals(setOf("openingBalance", "updatedAt"), partial.keys)
+        b.sync.syncOnce()
+        assertNull(b.db.ledgerDao().wallet("bibit"))
+
+        a.sync.syncOnce()
+        b.sync.syncOnce()
+        val w = b.db.ledgerDao().wallet("bibit")!!
+        assertEquals("Tabungan Bibit", w.name)
+        assertEquals(2_300_000L, w.openingBalance)
+        a.close(); b.close()
+    }
 }

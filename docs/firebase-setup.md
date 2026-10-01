@@ -99,6 +99,6 @@ catatan keputusan, tanda "Sudah dibahas", dan saran AI tersimpan tidak tersinkro
 ## Update 0.8.1 (perbaikan sinkron)
 
 Data yang dulu ditolak server karena rules belum dipublish (dompet, kategori, transaksi, anggaran,
-catatan laporan) kini dikirim ulang otomatis saat sinkron. Setelah rules terbaru dipublish, pasang 0.8.1
+catatan laporan) kini dikirim ulang otomatis saat sinkron. Setelah rules terbaru dipublish, pasang 0.8.2 (atau lebih baru)
 di **kedua HP**, buka app, lalu tekan sinkron di Atur sekali. Kalau rules masih lama, Atur menampilkan
 "Server menolak data … Rules Firestore perlu dipublish ulang" dan koleksi lain tetap tersinkron.
