@@ -231,7 +231,7 @@ fun MergeChoiceDialog(title: String, counts: LocalCounts, onChoose: (JoinMode) -
         title = { Text(title) },
         text = {
             Text(
-                "Di HP ini ada ${counts.bills} tagihan, ${counts.assets} aset, dan ${counts.stock} stok.\n\n" +
+                "Di HP ini ada ${counts.bills} tagihan, ${counts.assets} aset, ${counts.stock} stok, dan ${counts.transactions} transaksi.\n\n" +
                     "Gabungkan: data ini ikut diunggah ke household (item bernama sama bisa dobel).\n" +
                     "Pakai data household: data HP ini diganti.\n\n" +
                     "Backup otomatis dibuat lebih dulu.",

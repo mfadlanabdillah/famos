@@ -13,8 +13,8 @@ class HouseholdException(message: String) : Exception(message)
 
 enum class JoinMode { MERGE, REPLACE }
 
-data class LocalCounts(val assets: Int, val bills: Int, val stock: Int) {
-    val isEmpty get() = assets + bills + stock == 0
+data class LocalCounts(val assets: Int, val bills: Int, val stock: Int, val transactions: Int = 0) {
+    val isEmpty get() = assets + bills + stock + transactions == 0
 }
 
 /** Create, invite, join and leave a household. Sync itself is done by [SyncManager]. */
@@ -65,7 +65,10 @@ class HouseholdService(
         return invite
     }
 
-    suspend fun localCounts() = LocalCounts(db.assetDao().active().size, db.billDao().active().size, db.stockDao().active().size)
+    suspend fun localCounts() = LocalCounts(
+        db.assetDao().active().size, db.billDao().active().size, db.stockDao().active().size,
+        db.ledgerDao().allTransactions().count { it.deletedAt == null },
+    )
 
     /**
      * Joins the household. A backup of this phone's data is always written first. [JoinMode.MERGE]
@@ -101,6 +104,16 @@ class HouseholdService(
                 db.billDao().clear()
                 db.assetDao().clear()
                 db.stockDao().clear()
+                // Finance data too, or the sync repair would upload it into the household.
+                db.ledgerDao().clearLines()
+                db.ledgerDao().clearTransactions()
+                db.ledgerDao().clearCategories()
+                db.ledgerDao().clearWallets()
+                db.budgetDao().clear()
+                db.reportDao().clearReviews()
+                db.reportDao().clearNotes()
+                // Default wallet and categories have fixed ids, identical on every phone.
+                id.famos.app.core.db.LedgerSeed.apply(db.openHelper.writableDatabase)
             }
         }
         sync.joinHousehold(householdId, householdName, user.uid, user.displayName)

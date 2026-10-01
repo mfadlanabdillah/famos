@@ -63,7 +63,8 @@ class SyncManagerTest {
         a.bills.save(bill(name = "IPL"))
         b.sync.syncOnce()
         assertEquals(listOf("IPL"), b.db.billDao().all().map { it.name })
-        assertTrue(b.remote.log.isEmpty())
+        // Nothing received is echoed back (B only sends its own default wallet/categories the server lacked).
+        assertTrue(b.remote.log.none { it.collection == SyncCollection.BILLS })
         a.close(); b.close()
     }
 

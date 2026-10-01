@@ -8,7 +8,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -36,7 +37,8 @@ class SyncManager(
     val status: StateFlow<SyncStatus> = _status.asStateFlow()
     private val writes = SyncedWrites(db, this)
     private var listeners: Job? = null
-    private val pendingByCollection = mutableMapOf<SyncCollection, Boolean>()
+    private val pendingByCollection = java.util.concurrent.ConcurrentHashMap<SyncCollection, Boolean>()
+    private val errors = java.util.concurrent.ConcurrentHashMap<SyncCollection, String>()
 
     val available: Boolean get() = remote.available
 
@@ -71,49 +73,81 @@ class SyncManager(
     /** Uploads every local row (including soft-deleted) in full, stamped with the current member. */
     suspend fun uploadAll() {
         val who = identity() ?: return
-        db.assetDao().all().forEach { a ->
-            val s = a.copy(updatedBy = who.uid, updatedByName = who.name).also { db.assetDao().upsert(it) }
-            pushFull(SyncCollection.ASSETS, s.id, RemoteMappers.toRemote(s))
+        SyncCollection.entries.forEach { c -> localDocs(c, who).forEach { (id, data) -> pushFull(c, id, data) } }
+    }
+
+    /**
+     * Re-sends local rows the server does not have, or has in an older version: writes the
+     * server rejected, e.g. while its rules did not allow a new collection yet. The Firestore SDK
+     * drops rejected writes, so without this they would stay on this phone only. Returns the ids
+     * sent; the caller must not apply the server's older copies of those over local data.
+     */
+    suspend fun repair(collection: SyncCollection, remoteDocs: List<RemoteDoc>): Set<String> {
+        val remoteUpdated = remoteDocs.associate { it.id to (it.data["updatedAt"] as? Number)?.toLong() }
+        val stale = localDocs(collection, stampAs = null).filter { (id, data) ->
+            if (id !in remoteUpdated) return@filter true
+            val local = (data["updatedAt"] as? Number)?.toLong() ?: return@filter false
+            val remote = remoteUpdated[id] ?: return@filter true
+            local > remote
         }
-        db.billDao().all().forEach { b ->
-            val s = b.copy(updatedBy = who.uid, updatedByName = who.name).also { db.billDao().upsert(it) }
-            pushFull(SyncCollection.BILLS, s.id, RemoteMappers.toRemote(s))
-        }
-        db.stockDao().all().forEach { st ->
-            val s = st.copy(updatedBy = who.uid, updatedByName = who.name).also { db.stockDao().upsert(it) }
-            pushFull(SyncCollection.STOCK, s.id, RemoteMappers.toRemote(s))
-        }
+        stale.forEach { (id, data) -> pushFull(collection, id, data) }
+        return stale.mapTo(HashSet()) { it.first }
+    }
+
+    /**
+     * Local rows of [collection] as remote documents. With [stampAs] each row is first re-stamped
+     * with that member and saved (full upload when joining); without it rows are sent as they are.
+     */
+    private suspend fun localDocs(collection: SyncCollection, stampAs: SyncIdentity?): List<Pair<String, Map<String, Any?>>> {
         val ledger = db.ledgerDao()
-        ledger.allWallets().forEach { w ->
-            val s = w.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertWallet(it) }
-            pushFull(SyncCollection.WALLETS, s.id, RemoteMappers.toRemote(s))
-        }
-        ledger.allCategories().forEach { c ->
-            val s = c.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertCategory(it) }
-            pushFull(SyncCollection.CATEGORIES, s.id, RemoteMappers.toRemote(s))
-        }
-        db.budgetDao().all().forEach { b ->
-            val s = b.copy(updatedBy = who.uid, updatedByName = who.name).also { db.budgetDao().upsert(it) }
-            pushFull(SyncCollection.BUDGETS, s.id, RemoteMappers.toRemote(s))
-        }
-        db.reportDao().allReviews().forEach { r ->
-            val s = r.copy(updatedBy = who.uid, updatedByName = who.name).also { db.reportDao().upsertReview(it) }
-            pushFull(SyncCollection.MONTH_REVIEWS, s.id, RemoteMappers.toRemote(s))
-        }
-        db.reportDao().allNotes().forEach { n ->
-            val s = n.copy(updatedBy = who.uid, updatedByName = who.name).also { db.reportDao().upsertNote(it) }
-            pushFull(SyncCollection.MONTH_NOTES, s.id, RemoteMappers.toRemote(s))
-        }
-        val linesByTx = ledger.allLines().groupBy { it.transactionId }
-        ledger.allTransactions().forEach { t ->
-            val s = t.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertTransaction(it) }
-            pushFull(SyncCollection.TRANSACTIONS, s.id, RemoteMappers.toRemote(s, linesByTx[s.id].orEmpty()))
-        }
-        db.recordDao().all().forEach { r ->
-            val owner = if (r.photoPath != null) r.photoOwnerName ?: who.name else r.photoOwnerName
-            val s = r.copy(updatedBy = who.uid, updatedByName = who.name, hasPhoto = r.hasPhoto || r.photoPath != null, photoOwnerName = owner)
-                .also { db.recordDao().upsert(it) }
-            pushFull(SyncCollection.RECORDS, s.id, RemoteMappers.toRemote(s))
+        val uid = stampAs?.uid
+        val name = stampAs?.name
+        return when (collection) {
+            SyncCollection.ASSETS -> db.assetDao().all().map { a ->
+                val s = if (stampAs == null) a else a.copy(updatedBy = uid, updatedByName = name).also { db.assetDao().upsert(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.BILLS -> db.billDao().all().map { b ->
+                val s = if (stampAs == null) b else b.copy(updatedBy = uid, updatedByName = name).also { db.billDao().upsert(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.STOCK -> db.stockDao().all().map { st ->
+                val s = if (stampAs == null) st else st.copy(updatedBy = uid, updatedByName = name).also { db.stockDao().upsert(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.WALLETS -> ledger.allWallets().map { w ->
+                val s = if (stampAs == null) w else w.copy(updatedBy = uid, updatedByName = name).also { ledger.upsertWallet(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.CATEGORIES -> ledger.allCategories().map { c ->
+                val s = if (stampAs == null) c else c.copy(updatedBy = uid, updatedByName = name).also { ledger.upsertCategory(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.BUDGETS -> db.budgetDao().all().map { b ->
+                val s = if (stampAs == null) b else b.copy(updatedBy = uid, updatedByName = name).also { db.budgetDao().upsert(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.MONTH_REVIEWS -> db.reportDao().allReviews().map { r ->
+                val s = if (stampAs == null) r else r.copy(updatedBy = uid, updatedByName = name).also { db.reportDao().upsertReview(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.MONTH_NOTES -> db.reportDao().allNotes().map { n ->
+                val s = if (stampAs == null) n else n.copy(updatedBy = uid, updatedByName = name).also { db.reportDao().upsertNote(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
+            SyncCollection.TRANSACTIONS -> {
+                val linesByTx = ledger.allLines().groupBy { it.transactionId }
+                ledger.allTransactions().map { t ->
+                    val s = if (stampAs == null) t else t.copy(updatedBy = uid, updatedByName = name).also { ledger.upsertTransaction(it) }
+                    s.id to RemoteMappers.toRemote(s, linesByTx[s.id].orEmpty())
+                }
+            }
+            SyncCollection.RECORDS -> db.recordDao().all().map { r ->
+                val owner = if (r.photoPath != null) r.photoOwnerName ?: name ?: identity()?.name else r.photoOwnerName
+                val shared = r.copy(hasPhoto = r.hasPhoto || r.photoPath != null, photoOwnerName = owner)
+                val s = if (stampAs == null) shared else shared.copy(updatedBy = uid, updatedByName = name).also { db.recordDao().upsert(it) }
+                s.id to RemoteMappers.toRemote(s)
+            }
         }
     }
 
@@ -122,35 +156,64 @@ class SyncManager(
         if (remote.available) remote.write(hid, collection, id, data, null)
     }
 
-    /** Pulls every collection once (background worker, manual refresh, tests). */
+    /**
+     * Pulls every collection once (background worker, manual refresh, tests) and re-sends local
+     * rows the server is missing. A rejected collection does not stop the others; the first
+     * error is reported and rethrown at the end.
+     */
     suspend fun syncOnce() {
         val hid = config.value.householdId ?: return
         if (!remote.available) return
-        try {
-            SyncCollection.entries.forEach { applyRemote(it, remote.fetchAll(hid, it)) }
-            markSynced()
-        } catch (e: Exception) {
-            _status.update { it.copy(error = e.message ?: "Sinkronisasi gagal") }
-            throw e
+        var first: Exception? = null
+        SyncCollection.entries.forEach { collection ->
+            try {
+                val docs = remote.fetchAll(hid, collection)
+                val sent = repair(collection, docs)
+                applyRemote(collection, docs.filterNot { it.id in sent })
+                setError(collection, null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setError(collection, e)
+                if (first == null) first = e
+            }
         }
+        first?.let { throw it }
+        markSynced()
     }
 
-    /** Listens to all collections while the app is running. */
+    /** Listens to all collections while the app is running; a failed listener retries with backoff. */
     fun start(scope: CoroutineScope) {
         val hid = config.value.householdId ?: return
         if (!remote.available || listeners?.isActive == true) return
         listeners = scope.launch {
             SyncCollection.entries.forEach { collection ->
-                launch {
-                    remote.listen(hid, collection).catch { e ->
-                        _status.update { it.copy(error = e.message ?: "Sinkronisasi terputus") }
-                    }.collect { snap ->
-                        applyRemote(collection, snap.docs)
-                        pendingByCollection[collection] = snap.hasPendingWrites
-                        _status.update { it.copy(pendingWrites = pendingByCollection.values.any { p -> p }, error = null) }
-                        if (!snap.fromCache) markSynced()
-                    }
+                launch { listen(hid, collection) }
+            }
+        }
+    }
+
+    private suspend fun listen(hid: String, collection: SyncCollection) {
+        var attempt = 0
+        while (true) {
+            var repaired = false
+            try {
+                remote.listen(hid, collection).collect { snap ->
+                    attempt = 0
+                    // First server view after (re)connecting: re-send what the server lost first.
+                    val sent = if (!snap.fromCache && !repaired) repair(collection, snap.docs).also { repaired = true } else emptySet()
+                    applyRemote(collection, snap.docs.filterNot { it.id in sent })
+                    pendingByCollection[collection] = snap.hasPendingWrites
+                    setError(collection, null)
+                    _status.update { it.copy(pendingWrites = pendingByCollection.values.any { p -> p }) }
+                    if (!snap.fromCache) markSynced()
                 }
+                return
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                setError(collection, e)
+                delay(RETRY_DELAYS_MS[minOf(attempt++, RETRY_DELAYS_MS.lastIndex)])
             }
         }
     }
@@ -163,8 +226,15 @@ class SyncManager(
     private suspend fun markSynced() {
         val now = Instant.now(clock)
         configStore.setLastSync(now)
-        _status.update { it.copy(lastSyncAt = now, error = null) }
+        _status.update { it.copy(lastSyncAt = now, error = currentError()) }
     }
+
+    private fun setError(collection: SyncCollection, e: Exception?) {
+        if (e == null) errors.remove(collection) else errors[collection] = describe(collection, e)
+        _status.update { it.copy(error = currentError()) }
+    }
+
+    private fun currentError(): String? = SyncCollection.entries.firstNotNullOfOrNull { errors[it] }
 
     /** Writes remote documents into Room (no push), then reconciles derived fields. */
     suspend fun applyRemote(collection: SyncCollection, docs: List<RemoteDoc>) {
@@ -257,6 +327,20 @@ class SyncManager(
                     updatedAt = Instant.now(clock),
                 ),
             )
+        }
+    }
+
+    companion object {
+        private val RETRY_DELAYS_MS = longArrayOf(5_000, 15_000, 60_000, 300_000)
+
+        /** User-facing text; a rules rejection says what to do instead of the raw Firestore code. */
+        fun describe(collection: SyncCollection, e: Exception): String {
+            val message = e.message.orEmpty()
+            return if ("PERMISSION_DENIED" in message) {
+                "Server menolak data \"${collection.path}\". Rules Firestore perlu dipublish ulang (lihat docs/firebase-setup.md)."
+            } else {
+                message.ifBlank { "Sinkronisasi gagal" }
+            }
         }
     }
 }

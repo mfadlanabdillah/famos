@@ -8,11 +8,25 @@ import java.io.IOException
 /** In-memory stand-in for the Firestore server shared by several fake clients. */
 class FakeServer {
     val docs = mutableMapOf<String, MutableMap<String, Any?>>()
+
+    /** Collections the security rules reject: writes are dropped (like the SDK), reads fail. */
+    val denied = mutableSetOf<SyncCollection>()
+
+    fun deny(c: SyncCollection) {
+        denied += c
+        version.value++
+    }
+
+    fun allowAll() {
+        denied.clear()
+        version.value++
+    }
     val version = MutableStateFlow(0)
 
     fun key(hid: String, c: SyncCollection, id: String) = "$hid/${c.path}/$id"
 
     fun apply(w: FakeRemoteStore.Write) {
+        if (w.collection in denied) return
         val k = key(w.householdId, w.collection, w.id)
         if (w.fields == null) {
             docs[k] = w.data.toMutableMap()
@@ -59,10 +73,18 @@ class FakeRemoteStore(private val server: FakeServer) : RemoteStore {
     }
 
     override fun listen(householdId: String, collection: SyncCollection): Flow<RemoteSnapshot> =
-        combine(server.version, pendingCount) { _, p -> RemoteSnapshot(server.collection(householdId, collection), !online, p > 0) }
+        combine(server.version, pendingCount) { _, p ->
+            if (online && collection in server.denied) throw IOException(DENIED)
+            RemoteSnapshot(server.collection(householdId, collection), !online, p > 0)
+        }
 
     override suspend fun fetchAll(householdId: String, collection: SyncCollection): List<RemoteDoc> {
         if (!online) throw IOException("offline")
+        if (collection in server.denied) throw IOException(DENIED)
         return server.collection(householdId, collection)
+    }
+
+    companion object {
+        const val DENIED = "PERMISSION_DENIED: Missing or insufficient permissions."
     }
 }
