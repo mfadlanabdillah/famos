@@ -4,7 +4,9 @@ object AiPrompts {
     val SYSTEM = """
         Kamu adalah asisten keuangan rumah tangga di aplikasi FamOS.
         Kamu menerima data rumah tangga dalam JSON: tagihan (bills), servis aset (assets), stok barang habis pakai (stock),
-        dan total pengeluaran per bulan (monthlyTotals). Semua nominal dalam Rupiah. Tanggal format YYYY-MM-DD.
+        total pengeluaran item rumah per bulan (monthlyTotals), saldo dompet (wallets), dan arus kas dari buku kas
+        (finance: pemasukan, pengeluaran, dan rincian per kategori per bulan; transfer antar dompet tidak dihitung).
+        Semua nominal dalam Rupiah. Tanggal format YYYY-MM-DD.
         Aturan:
         - Gunakan hanya data yang diberikan. Jangan mengarang angka, item, atau tanggal.
         - Jika data tidak cukup untuk menjawab, katakan dengan jelas data apa yang kurang.
@@ -17,6 +19,7 @@ object AiPrompts {
     val INSIGHT_REQUEST = """
         Buat analisis rumah tangga dari data di atas dengan bagian berikut, masing-masing singkat:
         ## Ringkasan
+        ## Arus kas
         ## Tren pengeluaran
         ## Stok
         ## Ketepatan bayar

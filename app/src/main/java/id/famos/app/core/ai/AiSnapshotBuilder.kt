@@ -5,6 +5,7 @@ import id.famos.app.core.data.BillRepository
 import id.famos.app.core.data.StockRepository
 import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
+import id.famos.app.core.domain.CategoryKind
 import id.famos.app.core.domain.ExpenseCalculator
 import id.famos.app.core.domain.IntervalSource
 import id.famos.app.core.time.daysBetween
@@ -60,10 +61,32 @@ class AiSnapshotBuilder(
             )
         }
         val activeIds = (db.billDao().active().map { it.id } + db.assetDao().active().map { it.id } + db.stockDao().active().map { it.id }).toSet()
-        return AiSnapshot(today.toString(), billSnaps, assetSnaps, stockSnaps, monthlyTotals(records.filter { it.refId in activeIds }, today))
+        return AiSnapshot(
+            today.toString(), billSnaps, assetSnaps, stockSnaps, monthlyTotals(records.filter { it.refId in activeIds }, today),
+            wallets = walletSnaps(today), finance = finance(today),
+        )
     }
 
     suspend fun buildJson(): String = SnapshotJson.encodeToString(AiSnapshot.serializer(), build())
+
+    private suspend fun walletSnaps(today: LocalDate): List<WalletSnap> =
+        db.ledgerDao().observeBalances(today).first().filter { !it.wallet.archived }
+            .map { WalletSnap(it.wallet.name, it.wallet.type.name, it.balance) }
+
+    private suspend fun finance(today: LocalDate): List<FinanceMonth> {
+        val dao = db.ledgerDao()
+        val from = java.time.YearMonth.from(today).minusMonths(11).atDay(1)
+        val categories = dao.allCategories().associateBy { it.id }
+        return dao.monthCategoryTotals(from, today).groupBy { it.month }.toSortedMap().map { (month, rows) ->
+            val kinds = rows.map { categories[it.categoryId]?.kind to it.total }
+            FinanceMonth(
+                month = month,
+                income = kinds.filter { it.first == CategoryKind.INCOME }.sumOf { it.second },
+                expense = -kinds.filter { it.first == CategoryKind.EXPENSE }.sumOf { it.second },
+                byCategory = rows.associate { (categories[it.categoryId]?.name ?: "Lainnya") to kotlin.math.abs(it.total) },
+            )
+        }
+    }
 
     private fun monthlyTotals(records: List<RecordEntity>, today: LocalDate): List<MonthTotal> =
         ExpenseCalculator.monthly(records, 12, today).map { MonthTotal(it.month.toString(), it.bills, it.services, it.stock) }

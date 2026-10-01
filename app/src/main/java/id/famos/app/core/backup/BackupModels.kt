@@ -4,6 +4,10 @@ import id.famos.app.core.db.AssetEntity
 import id.famos.app.core.db.BillEntity
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.db.StockItemEntity
+import id.famos.app.core.db.CategoryEntity
+import id.famos.app.core.db.TransactionEntity
+import id.famos.app.core.db.TransactionLineEntity
+import id.famos.app.core.db.WalletEntity
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -25,6 +29,8 @@ data class BackupManifest(
     val bills: Int,
     val records: Int,
     val stockItems: Int = 0,
+    val wallets: Int = 0,
+    val transactions: Int = 0,
 )
 
 @Serializable
@@ -33,6 +39,10 @@ data class BackupData(
     val bills: List<BillEntity>,
     val records: List<RecordEntity>,
     val stockItems: List<StockItemEntity> = emptyList(),
+    val wallets: List<WalletEntity> = emptyList(),
+    val categories: List<CategoryEntity> = emptyList(),
+    val transactions: List<TransactionEntity> = emptyList(),
+    val transactionLines: List<TransactionLineEntity> = emptyList(),
 )
 
 private object LocalDateSerializer : KSerializer<LocalDate> {

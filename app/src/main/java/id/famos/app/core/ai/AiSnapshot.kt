@@ -10,7 +10,16 @@ data class AiSnapshot(
     val assets: List<AssetSnap>,
     val stock: List<StockSnap>,
     val monthlyTotals: List<MonthTotal>,
+    val wallets: List<WalletSnap> = emptyList(),
+    val finance: List<FinanceMonth> = emptyList(),
 )
+
+@Serializable
+data class WalletSnap(val name: String, val type: String, val balance: Long)
+
+/** Money in/out per month from the ledger; [byCategory] maps category name to amount (positive). Transfers excluded. */
+@Serializable
+data class FinanceMonth(val month: String, val income: Long, val expense: Long, val byCategory: Map<String, Long>)
 
 @Serializable
 data class BillSnap(

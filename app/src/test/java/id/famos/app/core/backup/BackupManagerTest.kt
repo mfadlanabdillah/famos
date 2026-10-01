@@ -79,6 +79,9 @@ class BackupManagerTest {
         assertEquals(source.billDao().all().toSet(), target.billDao().all().toSet())
         assertEquals(source.recordDao().all().toSet(), target.recordDao().all().toSet())
         assertEquals(source.stockDao().all().toSet(), target.stockDao().all().toSet())
+        assertEquals(source.ledgerDao().allTransactions().toSet(), target.ledgerDao().allTransactions().toSet())
+        assertEquals(source.ledgerDao().allLines().toSet(), target.ledgerDao().allLines().toSet())
+        assertEquals(source.ledgerDao().allWallets().toSet(), target.ledgerDao().allWallets().toSet())
         assertArrayEquals(byteArrayOf(1, 2, 3, 4), File(photos.dir, "p1.jpg").readBytes())
     }
 
@@ -109,6 +112,19 @@ class BackupManagerTest {
         manager(target).import(ByteArrayInputStream(zip)).getOrThrow()
         assertEquals(listOf("Listrik"), target.billDao().all().map { it.name })
         assertEquals(0, target.stockDao().all().size)
+        assertEquals(12, target.ledgerDao().allCategories().size)
+        assertEquals(listOf("wallet-main"), target.ledgerDao().allWallets().map { it.id })
+    }
+
+    @Test fun importsV2BackupAndBackfillsLedger() = runTest {
+        val zip = zipOf(
+            "manifest.json" to """{"schemaVersion":2,"appVersion":"0.2.0","exportedAt":"2026-01-01T00:00:00Z","assets":0,"bills":1,"records":1}""",
+            "data.json" to """{"assets":[],"bills":[{"id":"b1","name":"Listrik","amount":350000,"firstDueDate":"2026-01-10","intervalMonths":1,"createdAt":"2026-01-01T00:00:00Z","updatedAt":"2026-01-01T00:00:00Z"}],
+              "records":[{"id":"r1","refType":"BILL","refId":"b1","periodDueDate":"2026-01-10","doneAt":"2026-01-09","amount":350000,"createdAt":"2026-01-09T00:00:00Z","updatedAt":"2026-01-09T00:00:00Z"}],"stockItems":[]}""",
+        )
+        manager(target).import(ByteArrayInputStream(zip)).getOrThrow()
+        assertEquals("tx-r1", target.recordDao().all().single().transactionId)
+        assertEquals(-350_000L, target.ledgerDao().balance("wallet-main", java.time.LocalDate.of(2026, 12, 31)))
     }
 
     @Test fun zipSlipRejected() = runTest {

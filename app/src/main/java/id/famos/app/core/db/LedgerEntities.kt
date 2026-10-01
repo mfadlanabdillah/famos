@@ -87,6 +87,8 @@ data class MonthKindTotal(val month: String, val kind: CategoryKind, val total: 
 
 data class CategoryTotal(val categoryId: String, val total: Long)
 
+data class MonthCategoryTotal(val month: String, val categoryId: String, val total: Long)
+
 data class DayNet(val date: LocalDate, val net: Long)
 
 /** One row in the transaction list, with totals computed by SQL. */

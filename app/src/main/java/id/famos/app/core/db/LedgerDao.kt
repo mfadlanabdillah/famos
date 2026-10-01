@@ -129,6 +129,14 @@ interface LedgerDao {
     fun observeCategoryTotals(from: LocalDate, to: LocalDate): Flow<List<CategoryTotal>>
 
     @Query(
+        """SELECT substr(l.date, 1, 7) AS month, l.categoryId AS categoryId, SUM(l.amount) AS total
+           FROM transaction_lines l JOIN categories c ON c.id = l.categoryId
+           WHERE l.deletedAt IS NULL AND l.date BETWEEN :from AND :to AND c.kind IN ('EXPENSE', 'INCOME')
+           GROUP BY month, l.categoryId""",
+    )
+    suspend fun monthCategoryTotals(from: LocalDate, to: LocalDate): List<MonthCategoryTotal>
+
+    @Query(
         """SELECT l.date AS date, SUM(l.amount) AS net FROM transaction_lines l
            JOIN categories c ON c.id = l.categoryId
            WHERE l.deletedAt IS NULL AND l.date BETWEEN :from AND :to AND c.kind IN ('EXPENSE', 'INCOME')

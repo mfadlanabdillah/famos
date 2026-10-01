@@ -73,6 +73,18 @@ class AiSnapshotBuilderTest {
         assertEquals("2025-09-10", ipl.nextDue)
     }
 
+    @Test fun financeAndWallets() = runTest {
+        val ledger = id.famos.app.core.data.LedgerRepository(db, clock)
+        ledger.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.INCOME, today, listOf(id.famos.app.core.domain.LineDraft("wallet-main", "cat-salary", 10_000_000))))
+        ledger.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today, listOf(id.famos.app.core.domain.LineDraft("wallet-main", "cat-food", -250_000))))
+        val snap = builder.build()
+        assertEquals(listOf(WalletSnap("Utama", "CASH", 9_750_000)), snap.wallets)
+        val sep = snap.finance.single { it.month == "2026-09" }
+        assertEquals(10_000_000L, sep.income)
+        assertEquals(250_000L, sep.expense)
+        assertEquals(mapOf("Gaji" to 10_000_000L, "Makan" to 250_000L), sep.byCategory)
+    }
+
     @Test fun monthlyTotals() = runTest {
         val b = bill(name = "Listrik", amount = 300_000, firstDueDate = LocalDate.of(2026, 7, 5))
         bills.save(b)

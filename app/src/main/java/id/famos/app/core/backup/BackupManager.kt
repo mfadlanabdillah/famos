@@ -2,6 +2,7 @@ package id.famos.app.core.backup
 
 import androidx.room.withTransaction
 import id.famos.app.core.db.FamosDatabase
+import id.famos.app.core.db.LedgerSeed
 import id.famos.app.core.photo.PhotoStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,7 +23,11 @@ class BackupManager(
     private val snapshotDir: File,
 ) {
     suspend fun export(out: OutputStream) = withContext(Dispatchers.IO) {
-        val data = BackupData(db.assetDao().all(), db.billDao().all(), db.recordDao().all(), db.stockDao().all())
+        val ledger = db.ledgerDao()
+        val data = BackupData(
+            db.assetDao().all(), db.billDao().all(), db.recordDao().all(), db.stockDao().all(),
+            ledger.allWallets(), ledger.allCategories(), ledger.allTransactions(), ledger.allLines(),
+        )
         val manifest = BackupManifest(
             schemaVersion = SCHEMA_VERSION,
             appVersion = appVersion,
@@ -31,6 +36,8 @@ class BackupManager(
             bills = data.bills.count { it.deletedAt == null },
             records = data.records.count { it.deletedAt == null },
             stockItems = data.stockItems.count { it.deletedAt == null },
+            wallets = data.wallets.count { it.deletedAt == null },
+            transactions = data.transactions.count { it.deletedAt == null },
         )
         ZipOutputStream(out).use { zip ->
             zip.putText(MANIFEST, BackupJson.encodeToString(BackupManifest.serializer(), manifest))
@@ -68,10 +75,22 @@ class BackupManager(
                     db.billDao().clear()
                     db.assetDao().clear()
                     db.stockDao().clear()
+                    db.ledgerDao().clearLines()
+                    db.ledgerDao().clearTransactions()
+                    db.ledgerDao().clearCategories()
+                    db.ledgerDao().clearWallets()
                     db.assetDao().insertAll(content.data.assets)
                     db.billDao().insertAll(content.data.bills)
                     db.recordDao().insertAll(content.data.records)
                     db.stockDao().insertAll(content.data.stockItems)
+                    db.ledgerDao().insertWallets(content.data.wallets)
+                    db.ledgerDao().insertCategories(content.data.categories)
+                    db.ledgerDao().insertTransactions(content.data.transactions)
+                    db.ledgerDao().insertLines(content.data.transactionLines)
+                    // Older backups have no ledger: add defaults and turn paid amounts into expenses.
+                    val sql = db.openHelper.writableDatabase
+                    LedgerSeed.apply(sql)
+                    LedgerSeed.backfillRecords(sql)
                 }
             } catch (e: Exception) {
                 written.forEach { it.delete() }
@@ -125,8 +144,8 @@ class BackupManager(
     }
 
     companion object {
-        /** 2: stock items. Older versions import with defaults for missing fields. */
-        const val SCHEMA_VERSION = 2
+        /** 2: stock items. 3: finance ledger. Older versions import with defaults for missing fields. */
+        const val SCHEMA_VERSION = 3
         private const val MANIFEST = "manifest.json"
         private const val DATA = "data.json"
         private const val INVALID = "File backup tidak valid"
