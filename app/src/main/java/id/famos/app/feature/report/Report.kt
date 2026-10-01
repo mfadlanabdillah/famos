@@ -304,18 +304,19 @@ private fun ReportHero(r: MonthReport, month: YearMonth, current: YearMonth, tod
             color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
         )
         Text(
-            "▲ Masuk ${formatRupiah(s.income)} · ▼ Keluar ${formatRupiah(s.expense)}" + (s.spentPercent?.let { " · $it% terpakai" } ?: ""),
+            "▲ Masuk ${formatRupiah(s.income)} · ▼ Keluar ${formatRupiah(s.expense)}",
             color = Color.White, style = MaterialTheme.typography.bodySmall,
         )
-        s.expenseChangePercent?.let { pct ->
-            Text(
-                "vs ${monthLabel(month.minusMonths(1))}: keluar " + when {
-                    pct < 0 -> "−${-pct}% 👍"
-                    pct == 0 -> "sama"
-                    else -> "+$pct%"
-                },
-                color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp),
-            )
+        val change = s.expenseChangePercent?.let { pct ->
+            "vs ${monthLabel(month.minusMonths(1)).substringBefore(' ')}: keluar " + when {
+                pct < 0 -> "−${-pct}% 👍"
+                pct == 0 -> "sama"
+                else -> "+$pct%"
+            }
+        }
+        val line = listOfNotNull(s.spentPercent?.let { "$it% terpakai" }, change).joinToString(" · ")
+        if (line.isNotEmpty()) {
+            Text(line, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 2.dp))
         }
     }
 }
@@ -494,6 +495,10 @@ private fun NoteSheet(edit: NoteEdit, onDismiss: () -> Unit, onSave: (String, (S
 
 /** Header numbers for the category detail screen. */
 class CategoryMonthViewModel(c: AppContainer, val categoryId: String, val month: YearMonth) : ViewModel() {
+    private companion object {
+        const val TOP = 5
+    }
+
     var change by mutableStateOf<CategoryChange?>(null)
         private set
     var top by mutableStateOf<List<id.famos.app.core.db.TransactionRow>>(emptyList())
@@ -503,7 +508,9 @@ class CategoryMonthViewModel(c: AppContainer, val categoryId: String, val month:
         viewModelScope.launch {
             val n = c.reports.numbers(month)
             change = CategoryChange(categoryId, n.spentByCategory[categoryId] ?: 0, n.lastMonthByCategory[categoryId] ?: 0, n.avg3ByCategory[categoryId] ?: 0, isNew = (n.avg3ByCategory[categoryId] ?: 0) == 0L)
-            top = c.db.ledgerDao().topRowsForCategory(categoryId, month.atDay(1), month.atEndOfMonth(), 5)
+            // Only worth showing when it is a real subset of the list below.
+            val rows = c.db.ledgerDao().topRowsForCategory(categoryId, month.atDay(1), month.atEndOfMonth(), TOP + 1)
+            top = if (rows.size > TOP) rows.take(TOP) else emptyList()
         }
     }
 }

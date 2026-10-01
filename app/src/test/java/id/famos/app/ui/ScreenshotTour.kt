@@ -1,5 +1,6 @@
 package id.famos.app.ui
 
+import androidx.compose.ui.test.performScrollToNode
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
@@ -78,6 +79,23 @@ class ScreenshotTour {
         l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.TRANSFER, today.minusDays(1), listOf(line("bca", null, -500_000), line("wallet-main", null, 500_000)), "Tarik tunai"))
         l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today.minusDays(1), listOf(line("wallet-main", "cat-transport", -25_000)), "Ojek"))
         val month = java.time.YearMonth.from(today)
+        val last = month.minusMonths(1)
+        (2L..4L).forEach { back -> l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, month.minusMonths(back).atDay(12), listOf(line("gopay", "cat-food", -400_000)), "Makan")) }
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, last.atDay(9), listOf(line("gopay", "cat-food", -520_000)), "Makan keluarga"))
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, last.atDay(21), listOf(line("bca", "cat-food", -380_000)), "Ulang tahun"))
+        c.reports.addNote(last.minusMonths(1), "Kurangi jajan kopi", "Rina")
+        c.reports.addNote(last.minusMonths(1), "Nabung Rp2 jt", "Fadlan")
+        c.db.reportDao().allNotes().first { it.text.startsWith("Kurangi") }.let { c.reports.setAchieved(it.id, true) }
+        c.db.reportDao().allNotes().first { it.text.startsWith("Nabung") }.let { c.reports.setAchieved(it.id, false) }
+        c.reports.addNote(last, "Masak di rumah 4× seminggu", "Rina")
+        c.reports.saveAdvice(
+            last,
+            id.famos.app.core.data.SavedAdvice(
+                "## Ringkasan\nPengeluaran turun, tapi **Makan** naik 125% karena dua acara keluarga.\n\n## Saran\n- Naikkan anggaran Makan sedikit agar realistis.\n- Sisihkan Rp2 jt di awal bulan.",
+                listOf(id.famos.app.core.ai.BudgetAction("cat-food", 600_000, "rata-rata 3 bulan")),
+                c.reports.numbers(last).fingerprint, "glm-5.3-flash", t.toString(),
+            ),
+        )
         c.budgets.setLimit("cat-groceries", month, 2_000_000, onlyThisMonth = false)
         c.budgets.setLimit("cat-food", month, 1_500_000, onlyThisMonth = false)
         c.budgets.setLimit("cat-transport", month, 600_000, onlyThisMonth = false)
@@ -104,6 +122,12 @@ class ScreenshotTour {
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
         rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
         rule.openTab("Atur"); rule.waitForText("TAMPILAN"); shot("${prefix}10-atur")
+        rule.openTab("Beranda"); rule.onNodeWithText("Buka ›").performScrollTo().performClick(); rule.waitForText("YANG BERUBAH"); shot("${prefix}13-laporan")
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("Masak di rumah 4× seminggu")); shot("${prefix}14-laporan-saran")
+        rule.onAllNodes(androidx.compose.ui.test.hasScrollAction())[0].performScrollToNode(androidx.compose.ui.test.hasText("+125%")); rule.onNodeWithText("+125%").performClick(); rule.waitForText("Makan keluarga"); shot("${prefix}15-kategori-detail")
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForText("Saldo semua dompet")
     }
 
     @Test fun capture() {

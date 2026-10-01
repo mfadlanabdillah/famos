@@ -53,5 +53,19 @@ class LedgerPerformanceTest {
         println("LEDGER_PERF ms=$ms")
         assertEquals(40, firstPage.size)
         assertTrue("took $ms ms", ms < 300)
+
+        // Monthly report spec target: under 150 ms (numbers, budgets, notes) plus the category detail top list.
+        val clock = id.famos.app.testutil.fixedClock(today)
+        val budgets = id.famos.app.core.data.BudgetRepository(db, clock)
+        val reports = id.famos.app.core.data.ReportRepository(db, clock, budgets)
+        val month = java.time.YearMonth.from(today).minusMonths(1)
+        budgets.setLimit("cat-food", month, 2_000_000, false)
+        reports.observe(month.minusMonths(1)).first()
+        val reportMs = measureTimeMillis {
+            reports.observe(month).first()
+            dao.topRowsForCategory("cat-food", month.atDay(1), month.atEndOfMonth(), 5)
+        }
+        println("REPORT_PERF ms=$reportMs")
+        assertTrue("report took $reportMs ms", reportMs < 150)
     }
 }

@@ -351,7 +351,7 @@ fun CategoryTransactionsScreen(categoryId: String, month: YearMonth, onBack: () 
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = Spacing.xl)) {
             item(key = "header") { id.famos.app.feature.report.CategoryMonthHeader(category?.icon ?: "", category?.name ?: "", header.change) }
-            if (header.top.size > 1) {
+            if (header.top.isNotEmpty()) {
                 item(key = "top-h") { id.famos.app.core.ui.SectionHeader("PENYUMBANG TERBESAR", modifier = Modifier.padding(start = Spacing.l, top = Spacing.s, bottom = Spacing.xs)) }
                 items(header.top, key = { "top-" + it.tx.id }) { row -> TransactionRowView(row, categories, wallets) { onOpen(row.tx.id) } }
                 item(key = "all-h") { id.famos.app.core.ui.SectionHeader("SEMUA TRANSAKSI", modifier = Modifier.padding(start = Spacing.l, top = Spacing.m, bottom = Spacing.xs)) }

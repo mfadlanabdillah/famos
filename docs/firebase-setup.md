@@ -90,3 +90,8 @@ data keuangan ditolak (`PERMISSION_DENIED`) sementara data lain tetap tersinkron
 `firestore.rules` menambah koleksi `budget_limits`. Publish ulang rules seperti di atas. Tanpa ini,
 anggaran tidak tersinkron antar HP (data lain tetap jalan). Catatan notifikasi anggaran (`budget_alerts`)
 tetap lokal per HP, jadi tiap HP memberi tahu sekali sendiri.
+
+## Update 0.8.0 (Laporan bulanan)
+
+`firestore.rules` menambah koleksi `month_reviews` dan `month_notes`. Publish ulang rules. Tanpa ini,
+catatan keputusan, tanda "Sudah dibahas", dan saran AI tersimpan tidak tersinkron ke pasangan.
