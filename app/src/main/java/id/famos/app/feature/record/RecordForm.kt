@@ -59,6 +59,10 @@ import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
 import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.WalletChips
+import id.famos.app.core.domain.Keypad
+import id.famos.app.feature.finance.WalletPickerViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.famos.app.core.ui.components.PhotoPickerTile
 import id.famos.app.core.ui.components.StatusHeader
 import id.famos.app.core.ui.theme.FamosTheme
@@ -132,7 +136,7 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
 
     fun discard() = removePhoto()
 
-    fun save(onDone: () -> Unit) {
+    fun save(walletId: String?, onDone: () -> Unit) {
         val kmValue = km.toIntOrNull()
         val amountValue = parseAmount(amount)
         val newErrors = buildMap {
@@ -145,8 +149,8 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
         viewModelScope.launch {
             val noteValue = note.trim().ifBlank { null }
             when (refType) {
-                RefType.BILL -> c.bills.markPaid(refId, doneAt, amountValue, noteValue, photoPath)
-                RefType.ASSET -> c.assets.completeService(refId, doneAt, kmValue, amountValue, noteValue, photoPath)
+                RefType.BILL -> c.bills.markPaid(refId, doneAt, amountValue, noteValue, photoPath, walletId)
+                RefType.ASSET -> c.assets.completeService(refId, doneAt, kmValue, amountValue, noteValue, photoPath, walletId)
                 RefType.STOCK -> error("Stok memakai lembar isi ulang, bukan form record")
             }
             NotificationManagerCompat.from(c.context).cancel(refId.hashCode())
@@ -160,6 +164,8 @@ class RecordFormViewModel(private val c: AppContainer, val refType: RefType, val
 @Composable
 fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
     val vm = famosViewModel(key = "record-$refId") { RecordFormViewModel(it, refType, refId) }
+    val picker = famosViewModel(key = "wallet-picker-$refId") { WalletPickerViewModel(it) }
+    val walletsList by picker.wallets.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -208,6 +214,10 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
                 if (bill) "Nominal dibayar (Rp)" else "Biaya servis (Rp, opsional)",
                 vm.errors["amount"], numericKeyboard = true,
             )
+            if (Keypad.value(vm.amount.filter(Char::isDigit)) > 0) {
+                Text("Dibayar dari", style = MaterialTheme.typography.labelLarge)
+                WalletChips(walletsList, picker.selected, { picker.selected = it })
+            }
             if (vm.isVehicle) FormTextField(vm.km, { vm.km = it }, "Km saat servis", vm.errors["km"], number = true)
             FormTextField(vm.note, { vm.note = it }, "Catatan (opsional)", singleLine = false)
 
@@ -233,7 +243,7 @@ fun RecordFormScreen(refType: RefType, refId: String, onBack: () -> Unit) {
                     }, Modifier.weight(1f))
                 }
             }
-            PrimaryButton(if (refType == RefType.BILL) "✓ Tandai lunas" else "✓ Servis selesai", { vm.save(onBack) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
+            PrimaryButton(if (refType == RefType.BILL) "✓ Tandai lunas" else "✓ Servis selesai", { vm.save(picker.selected, onBack) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
         }
     }
 }

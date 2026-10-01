@@ -54,8 +54,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import id.famos.app.core.di.AppContainer
-import id.famos.app.core.domain.ExpenseCalculator
-import id.famos.app.core.domain.MonthExpense
+import id.famos.app.core.domain.MonthSummary
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DashboardBuckets
 import id.famos.app.core.reminder.DueItem
@@ -126,9 +125,12 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
             DashboardState(LocalDate.now(c.clock), DashboardBuckets(emptyList(), emptyList(), emptyList()), null, loading = true),
         )
 
-    val expenses: StateFlow<List<MonthExpense>> = c.db.recordDao().observeActive()
-        .map { ExpenseCalculator.monthly(it, 6, LocalDate.now(c.clock)) }
+    val months: StateFlow<List<Pair<java.time.YearMonth, MonthSummary>>> = c.ledger.observeMonths(6)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val totalBalance: StateFlow<Long?> = c.ledger.observeBalances()
+        .map { l -> l.filter { !it.wallet.archived }.sumOf { it.balance } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val sync = c.sync.status
 
@@ -171,7 +173,8 @@ fun DashboardScreen(
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val expenses by vm.expenses.collectAsStateWithLifecycle()
+    val months by vm.months.collectAsStateWithLifecycle()
+    val totalBalance by vm.totalBalance.collectAsStateWithLifecycle()
     val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -223,7 +226,7 @@ fun DashboardScreen(
                     )
                 }
             }
-            item { Hero(summary.needsAction, summary.billTotal, expenses, state.today, onOpenExpense, onOpenAi) }
+            item { Hero(summary.needsAction, totalBalance, months, onOpenExpense, onOpenAi) }
             if (summary.categoryCounts.isNotEmpty()) item {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m, vertical = Spacing.xs),
@@ -287,43 +290,30 @@ fun DashboardScreen(
 @Composable
 private fun Hero(
     needsAction: Int,
-    billTotal: Long,
-    expenses: List<MonthExpense>,
-    today: LocalDate,
-    onOpenExpense: () -> Unit,
+    balance: Long?,
+    months: List<Pair<java.time.YearMonth, MonthSummary>>,
+    onOpenFinance: () -> Unit,
     onOpenAi: () -> Unit,
 ) {
-    val count = rememberCountUp(needsAction.toLong())
-    val current = expenses.lastOrNull()?.total ?: 0L
-    val previous = expenses.getOrNull(expenses.size - 2)?.total ?: 0L
-    val change = if (current > 0) ExpenseCalculator.change(current, previous) else null
+    val thisMonth = months.lastOrNull()?.second ?: MonthSummary(0, 0)
     HeroCard(
-        caption = "Status rumah",
-        title = if (needsAction > 0) "$count perlu aksi" else "Semua aman",
-        subtitle = if (billTotal > 0) "${formatRupiah(billTotal)} tagihan 7 hari ke depan" else "Tidak ada tagihan 7 hari ke depan",
-        modifier = Modifier.padding(Spacing.m).clickable(onClick = onOpenExpense),
+        caption = "Saldo semua dompet",
+        title = formatRupiah(rememberCountUp(balance ?: 0L)),
+        subtitle = if (needsAction > 0) "${rememberCountUp(needsAction.toLong())} perlu aksi hari ini" else "Semua tagihan & servis aman",
+        modifier = Modifier.padding(Spacing.m).clickable(onClick = onOpenFinance),
     ) {
         Row(Modifier.fillMaxWidth().padding(top = Spacing.m), verticalAlignment = Alignment.Bottom) {
-            ExpenseSparkline(expenses, Modifier.weight(1f))
+            ExpenseSparkline(months.map { it.second.expense }, Modifier.weight(1f))
             Spacer(Modifier.width(Spacing.l))
             Column(horizontalAlignment = Alignment.End) {
-                Text(MONTH_NAMES[today.monthValue - 1], color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                if (current > 0) {
-                    Text(formatRupiah(rememberCountUp(current)), color = Color.White, fontWeight = FontWeight.ExtraBold)
-                } else {
-                    Text("Belum ada pengeluaran", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall)
-                }
-                if (change != null) {
-                    Text(
-                        (if (change >= 0) "▲ " else "▼ ") + "${kotlin.math.abs(change)}% dari bulan lalu",
-                        color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelSmall,
-                    )
-                }
+                Text(MONTH_NAMES[(months.lastOrNull()?.first?.monthValue ?: 1) - 1], color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                Text("▲ ${formatRupiah(thisMonth.income)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Text("▼ ${formatRupiah(thisMonth.expense)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
             }
         }
         Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             HeroPill("✨ Analisis AI", onOpenAi)
-            HeroPill("Pengeluaran ›", onOpenExpense)
+            HeroPill("Keuangan ›", onOpenFinance)
         }
     }
 }

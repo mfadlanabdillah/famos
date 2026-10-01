@@ -42,15 +42,16 @@ private fun rememberGrow(): Float {
 
 /** Monochrome bars for the hero card; the last (current) month is emphasised. */
 @Composable
-fun ExpenseSparkline(months: List<MonthExpense>, modifier: Modifier = Modifier, height: Dp = 34.dp) {
+fun ExpenseSparkline(values: List<Long>, modifier: Modifier = Modifier, height: Dp = 34.dp) {
     val grow = rememberGrow()
-    val max = (months.maxOfOrNull { it.total } ?: 0L).coerceAtLeast(1L)
-    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = "Grafik pengeluaran ${months.size} bulan" }) {
+    val max = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = "Grafik pengeluaran ${values.size} bulan" }) {
+        if (values.isEmpty()) return@Canvas
         val gap = 6.dp.toPx()
-        val w = (size.width - gap * (months.size - 1)) / months.size
-        months.forEachIndexed { i, m ->
-            val h = (size.height * (m.total.toFloat() / max) * grow).coerceAtLeast(3.dp.toPx())
-            val last = i == months.lastIndex
+        val w = (size.width - gap * (values.size - 1)) / values.size
+        values.forEachIndexed { i, v ->
+            val h = (size.height * (v.toFloat() / max) * grow).coerceAtLeast(3.dp.toPx())
+            val last = i == values.lastIndex
             drawRoundRect(
                 Color.White.copy(alpha = if (last) 1f else 0.45f),
                 Offset(i * (w + gap), size.height - h), Size(w, h), CornerRadius(4.dp.toPx()),

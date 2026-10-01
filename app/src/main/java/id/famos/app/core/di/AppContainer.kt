@@ -11,6 +11,7 @@ import id.famos.app.core.ai.KeystoreSecretStore
 import id.famos.app.core.backup.BackupManager
 import id.famos.app.core.data.AssetRepository
 import id.famos.app.core.data.BillRepository
+import id.famos.app.core.data.LedgerRepository
 import id.famos.app.core.data.RecordRepository
 import id.famos.app.core.data.StockRepository
 import id.famos.app.core.db.FamosDatabase
@@ -74,6 +75,7 @@ class AppContainer(val context: Context) {
     val assets by lazy { AssetRepository(db, clock, sync) }
     val bills by lazy { BillRepository(db, clock, sync) }
     val stock by lazy { StockRepository(db, clock, sync) }
+    val ledger by lazy { LedgerRepository(db, clock, sync) }
     val records by lazy { RecordRepository(db, clock, stock, sync) }
 
     val photos by lazy { PhotoStore(context) }

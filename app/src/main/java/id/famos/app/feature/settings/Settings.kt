@@ -138,7 +138,7 @@ class SettingsViewModel(val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite: () -> Unit = {}) {
+fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite: () -> Unit = {}, onCategories: () -> Unit = {}) {
     val vm = famosViewModel { SettingsViewModel(it) }
     val s by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -177,6 +177,10 @@ fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite:
                 listOf(ThemeMode.SYSTEM to "Ikuti sistem", ThemeMode.LIGHT to "Terang", ThemeMode.DARK to "Gelap"),
                 s.themeMode, { vm.setThemeMode(it) }, Modifier.padding(horizontal = Spacing.m),
             )
+
+            SettingsGroup("KEUANGAN") {
+                SettingsRow("🏷️", "Kategori", "Tambah, ubah, sembunyikan, urutkan", divider = false, onClick = onCategories)
+            }
 
             AiSettingsSection()
 

@@ -85,6 +85,8 @@ import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import id.famos.app.feature.record.RecordRow
+import id.famos.app.core.ui.components.WalletChips
+import id.famos.app.feature.finance.WalletPickerViewModel
 import id.famos.app.core.ui.components.IllustratedEmpty
 import id.famos.app.core.ui.components.IllustrationKind
 import id.famos.app.core.ui.components.InfoGrid
@@ -109,9 +111,9 @@ private fun rowsOf(items: List<StockItemEntity>, records: List<RecordEntity>, to
 
 /** Refill and snooze actions shared by the Stok tab, stock detail and the dashboard. */
 class StockActionsViewModel(private val c: AppContainer) : ViewModel() {
-    suspend fun refill(id: String, date: LocalDate, amount: Long?, note: String?): String {
+    suspend fun refill(id: String, date: LocalDate, amount: Long?, note: String?, walletId: String?): String {
         val name = c.stock.get(id)?.name ?: "Stok"
-        val status = c.stock.refill(id, date, amount, note)
+        val status = c.stock.refill(id, date, amount, note, walletId)
         NotificationManagerCompat.from(c.context).cancel(id.hashCode())
         return "$name diisi ulang · perkiraan berikutnya ${formatDate(status.effectiveDue)}"
     }
@@ -145,9 +147,9 @@ fun StockActionHost(state: StockActionState, snackbar: SnackbarHostState) {
     val actions = famosViewModel { StockActionsViewModel(it) }
     val scope = rememberCoroutineScope()
     state.refillFor?.let { item ->
-        RefillSheet(item.name, onDismiss = { state.refillFor = null }) { date, amount, note ->
+        RefillSheet(item.name, onDismiss = { state.refillFor = null }) { date, amount, note, walletId ->
             state.refillFor = null
-            scope.launch { snackbar.showSnackbar(actions.refill(item.id, date, amount, note)) }
+            scope.launch { snackbar.showSnackbar(actions.refill(item.id, date, amount, note, walletId)) }
         }
     }
     state.snoozeFor?.let { item ->
@@ -160,7 +162,7 @@ fun StockActionHost(state: StockActionState, snackbar: SnackbarHostState) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
+fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composable () -> Unit = { TopAppBar(title = { Text("Stok") }) }) {
     val vm = famosViewModel { StockListViewModel(it) }
     val actions = famosViewModel { StockActionsViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
@@ -170,7 +172,7 @@ fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
     val today = vm.today()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Stok") }) },
+        topBar = topBar,
         floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah stok") },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -231,7 +233,9 @@ fun StockCard(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RefillSheet(name: String, onDismiss: () -> Unit, onSave: (LocalDate, Long?, String?) -> Unit) {
+fun RefillSheet(name: String, onDismiss: () -> Unit, onSave: (LocalDate, Long?, String?, String?) -> Unit) {
+    val picker = famosViewModel(key = "refill-wallet") { WalletPickerViewModel(it) }
+    val wallets by picker.wallets.collectAsStateWithLifecycle()
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var date by remember { mutableStateOf(LocalDate.now()) }
     var amount by remember { mutableStateOf("") }
@@ -241,8 +245,12 @@ fun RefillSheet(name: String, onDismiss: () -> Unit, onSave: (LocalDate, Long?, 
             Text("Isi ulang $name", style = MaterialTheme.typography.titleLarge)
             DateField("Tanggal isi ulang", date, { date = it })
             FormTextField(amount, { amount = parseAmount(it)?.let(::formatThousands).orEmpty() }, "Harga (Rp, opsional)", numericKeyboard = true)
+            if ((parseAmount(amount) ?: 0L) > 0) {
+                Text("Dibayar dari", style = MaterialTheme.typography.labelLarge)
+                WalletChips(wallets, picker.selected, { picker.selected = it })
+            }
             FormTextField(note, { note = it }, "Catatan (opsional)")
-            PrimaryButton("Simpan", { onSave(date, parseAmount(amount), note.trim().ifBlank { null }) }, Modifier.fillMaxWidth())
+            PrimaryButton("Simpan", { onSave(date, parseAmount(amount), note.trim().ifBlank { null }, picker.selected) }, Modifier.fillMaxWidth())
         }
     }
 }

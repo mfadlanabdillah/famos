@@ -35,7 +35,7 @@ class AppFlowTest {
         rule.passOnboarding()
 
         waitForText("Semua aman")
-        rule.onNodeWithText("Tagihan").performClick()
+        rule.openTab("Keuangan", "Tagihan")
         waitForText("Belum ada tagihan.")
         rule.onNodeWithContentDescription("Tambah tagihan").performClick()
 
@@ -56,7 +56,7 @@ class AppFlowTest {
         rule.onNodeWithText("✓ Tandai lunas").performScrollTo().performClick()
         waitForText("Semua aman")
 
-        rule.onNodeWithText("Aset").performClick()
+        rule.openTab("Rumah", "Aset")
         rule.onNodeWithContentDescription("Tambah aset").performClick()
         input("Nama (mis. Motor Beat, AC Kamar)", "Motor Beat")
         input("Km saat ini (opsional)", "12000")

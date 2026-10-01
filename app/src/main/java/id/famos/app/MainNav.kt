@@ -1,16 +1,5 @@
 package id.famos.app
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Inventory2
-import androidx.compose.material.icons.filled.ReceiptLong
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -18,20 +7,38 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.navigation.NavBackStackEntry
-import id.famos.app.core.ui.NavMotion
-import id.famos.app.core.ui.rememberAnimationsEnabled
-import id.famos.app.core.ui.theme.FamosTheme
-import id.famos.app.feature.expense.ExpenseScreen
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Cottage
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -42,17 +49,26 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import id.famos.app.core.domain.RefType
 import id.famos.app.core.reminder.DueItem
-import id.famos.app.feature.ai.AiScreen
+import id.famos.app.core.ui.NavMotion
+import id.famos.app.core.ui.components.SectionedTopBar
+import id.famos.app.core.ui.rememberAnimationsEnabled
+import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.feature.account.InviteScreen
 import id.famos.app.feature.account.JoinScreen
 import id.famos.app.feature.account.SignInScreen
+import id.famos.app.feature.ai.AiScreen
 import id.famos.app.feature.asset.AssetDetailScreen
 import id.famos.app.feature.asset.AssetFormScreen
 import id.famos.app.feature.asset.AssetListScreen
 import id.famos.app.feature.bill.BillDetailScreen
 import id.famos.app.feature.bill.BillFormScreen
-import id.famos.app.feature.bill.BillListScreen
 import id.famos.app.feature.dashboard.DashboardScreen
+import id.famos.app.feature.finance.CategoriesScreen
+import id.famos.app.feature.finance.FinanceScreen
+import id.famos.app.feature.finance.QuickAddSheet
+import id.famos.app.feature.finance.TransactionDetailScreen
+import id.famos.app.feature.finance.WalletDetailScreen
+import id.famos.app.feature.finance.WalletFormScreen
 import id.famos.app.feature.record.RecordFormScreen
 import id.famos.app.feature.settings.SettingsScreen
 import id.famos.app.feature.stock.StockDetailScreen
@@ -63,11 +79,13 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab("dashboard", "Beranda", Icons.Default.Home),
-    Tab("assets", "Aset", Icons.Default.Build),
-    Tab("bills", "Tagihan", Icons.Default.ReceiptLong),
-    Tab("stock", "Stok", Icons.Default.Inventory2),
+    Tab("home", "Rumah", Icons.Default.Cottage),
+    Tab("finance", "Keuangan", Icons.Default.AccountBalanceWallet),
     Tab("settings", "Atur", Icons.Default.Settings),
 )
+
+/** Prefix for "create a new transaction" sessions in the quick-add sheet; each opening is a fresh session. */
+private const val NEW_TX = "new:"
 
 data class DeepLink(val refType: RefType, val refId: String)
 
@@ -80,6 +98,12 @@ private fun NavHostController.openItem(refType: RefType, refId: String) =
         },
     )
 
+private fun NavHostController.openTab(route: String) = navigate(route) {
+    popUpTo(graph.findStartDestination().id) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
 @Composable
 fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     val nav = rememberNavController()
@@ -90,6 +114,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     val tabRoutes = remember { TABS.map { it.route }.toSet() }
     fun AnimatedContentTransitionScope<NavBackStackEntry>.motion() =
         NavMotion.kind(initialState.destination.route, targetState.destination.route, tabRoutes, animations)
+    var quickAdd by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(deepLink) {
         if (deepLink != null) {
@@ -106,24 +131,27 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                 exit = shrinkVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), shrinkTowards = Alignment.Top) + fadeOut(tween(if (animations) NavMotion.DEPTH_MS else 0)),
             ) {
                 NavigationBar(containerColor = FamosTheme.colors.surface) {
-                    TABS.forEach { tab ->
-                        NavigationBarItem(
-                            selected = route == tab.route,
-                            onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = null) },
-                            label = { Text(tab.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = FamosTheme.colors.onPrimary,
-                                selectedTextColor = FamosTheme.colors.primary,
-                                indicatorColor = FamosTheme.colors.primary,
-                            ),
-                        )
+                    val itemColors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = FamosTheme.colors.onPrimary,
+                        selectedTextColor = FamosTheme.colors.primary,
+                        indicatorColor = FamosTheme.colors.primary,
+                    )
+                    TABS.take(2).forEach { tab ->
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { Text(tab.label) }, colors = itemColors)
+                    }
+                    NavigationBarItem(
+                        selected = false,
+                        onClick = { quickAdd = NEW_TX + System.nanoTime() },
+                        icon = {
+                            Box(
+                                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(FamosTheme.colors.gradient),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(Icons.Default.Add, contentDescription = "Catat transaksi", tint = Color.White) }
+                        },
+                        colors = itemColors,
+                    )
+                    TABS.drop(2).forEach { tab ->
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { Text(tab.label) }, colors = itemColors)
                     }
                 }
             }
@@ -145,28 +173,59 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         if (item.refType == RefType.STOCK) nav.openItem(item.refType, item.refId)
                         else nav.navigate("record/${item.refType}/${item.refId}")
                     },
-                    onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } },
+                    onOpenSettings = { nav.openTab("settings") },
                     onOpenAi = { nav.navigate("ai") },
-                    onOpenExpense = { nav.navigate("expense") },
+                    onOpenExpense = { nav.openTab("finance") },
                 )
             }
-            composable("assets") { AssetListScreen(onOpen = { nav.navigate("asset/$it") }, onAdd = { nav.navigate("asset-form") }) }
-            composable("bills") { BillListScreen(onOpen = { nav.navigate("bill/$it") }, onAdd = { nav.navigate("bill-form") }) }
-            composable("expense") { ExpenseScreen(onBack = { nav.popBackStack() }) }
-            composable("ai") {
-                AiScreen(onBack = { nav.popBackStack() }, onOpenSettings = { nav.navigate("settings") { launchSingleTop = true } })
+            composable("home") {
+                var section by rememberSaveable { mutableIntStateOf(0) }
+                val header: @Composable () -> Unit = { SectionedTopBar("Rumah", listOf("Aset", "Stok"), section) { section = it } }
+                if (section == 0) {
+                    AssetListScreen(onOpen = { nav.navigate("asset/$it") }, onAdd = { nav.navigate("asset-form") }, topBar = header)
+                } else {
+                    StockListScreen(onOpen = { nav.navigate("stock/$it") }, onAdd = { nav.navigate("stock-form") }, topBar = header)
+                }
             }
-            composable("stock") { StockListScreen(onOpen = { nav.navigate("stock/$it") }, onAdd = { nav.navigate("stock-form") }) }
+            composable("finance") {
+                FinanceScreen(
+                    onOpenTransaction = { nav.navigate("tx/$it") },
+                    onOpenBill = { nav.navigate("bill/$it") },
+                    onAddBill = { nav.navigate("bill-form") },
+                    onOpenWallet = { nav.navigate("wallet/$it") },
+                    onAddWallet = { nav.navigate("wallet-form") },
+                )
+            }
+            composable("ai") {
+                AiScreen(onBack = { nav.popBackStack() }, onOpenSettings = { nav.openTab("settings") })
+            }
             composable("settings") {
                 SettingsScreen(
                     onSignIn = { nav.navigate("signin") },
                     onJoin = { nav.navigate("join") },
                     onInvite = { nav.navigate("invite") },
+                    onCategories = { nav.navigate("categories") },
                 )
             }
             composable("signin") { SignInScreen(onDone = { nav.popBackStack() }) }
             composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
             composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
+            composable("categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
+            composable("tx/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                TransactionDetailScreen(
+                    id = e.arguments!!.getString("id")!!,
+                    onBack = { nav.popBackStack() },
+                    onEdit = { quickAdd = "$it" },
+                    onOpenSource = { type, refId -> nav.openItem(type, refId) },
+                )
+            }
+            composable("wallet/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
+                val id = e.arguments!!.getString("id")!!
+                WalletDetailScreen(id = id, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("wallet-form?id=$it") }, onOpenTransaction = { nav.navigate("tx/$it") })
+            }
+            composable("wallet-form?id={id}", arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { e ->
+                WalletFormScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() })
+            }
             composable("stock/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 val id = e.arguments!!.getString("id")!!
                 StockDetailScreen(id = id, onBack = { nav.popBackStack() }, onEdit = { nav.navigate("stock-form?id=$id") })
@@ -174,7 +233,6 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             composable("stock-form?id={id}", arguments = listOf(navArgument("id") { type = NavType.StringType; nullable = true })) { e ->
                 StockFormScreen(id = e.arguments?.getString("id"), onBack = { nav.popBackStack() })
             }
-
             composable("asset/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 val id = e.arguments!!.getString("id")!!
                 AssetDetailScreen(
@@ -207,5 +265,15 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                 )
             }
         }
+    }
+
+    quickAdd?.let { target ->
+        QuickAddSheet(
+            session = target,
+            editId = target.takeIf { !it.startsWith(NEW_TX) },
+            // Only close this session: a slow save must not close a sheet opened after it.
+            onDismiss = { if (quickAdd == target) quickAdd = null },
+            onSaved = { if (quickAdd == target) quickAdd = null },
+        )
     }
 }

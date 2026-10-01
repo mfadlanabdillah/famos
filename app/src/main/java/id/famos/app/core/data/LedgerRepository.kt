@@ -69,6 +69,14 @@ class LedgerRepository(private val db: FamosDatabase, private val clock: Clock, 
         }
     }
 
+    fun observeMonth(month: YearMonth): Flow<MonthSummary> =
+        dao.observeMonthTotals(month.atDay(1), month.atEndOfMonth()).map { totals ->
+            MonthSummary(
+                income = totals.filter { it.kind == CategoryKind.INCOME }.sumOf { it.total },
+                expense = -totals.filter { it.kind == CategoryKind.EXPENSE }.sumOf { it.total },
+            )
+        }
+
     suspend fun lastUsedWalletId(): String = dao.lastUsedWalletId() ?: LedgerSeed.MAIN_WALLET
 
     suspend fun categoryIdsByUse(kind: CategoryKind): List<String> = dao.categoryIdsByUse(kind.name, today().minusDays(90))

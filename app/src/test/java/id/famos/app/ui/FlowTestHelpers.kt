@@ -5,6 +5,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 
 fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000) = waitUntil(timeoutMs) {
     onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
@@ -20,4 +22,13 @@ fun ComposeTestRule.passOnboarding() {
     waitUntil(10_000) { has("Mulai") || has("Beranda") }
     if (has("Mulai")) onNodeWithText("Mulai").performScrollTo().performClick()
     waitForText("Beranda")
+}
+
+/** Opens a bottom tab and, for tabs with sections (Rumah, Keuangan), one of its sections. */
+fun ComposeTestRule.openTab(tab: String, section: String? = null) {
+    onNode(hasText(tab) and hasClickAction()).performClick()
+    if (section != null) {
+        waitForText(section)
+        onNode(hasText(section) and hasClickAction()).performClick()
+    }
 }

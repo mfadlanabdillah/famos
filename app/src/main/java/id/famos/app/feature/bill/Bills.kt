@@ -105,12 +105,12 @@ class BillListViewModel(private val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
+fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composable () -> Unit = { TopAppBar(title = { Text("Tagihan") }) }) {
     val vm = famosViewModel { BillListViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val today = vm.today()
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Tagihan") }) },
+        topBar = topBar,
         floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah tagihan") },
     ) { padding ->
         val list = rows

@@ -116,12 +116,12 @@ class AssetListViewModel(private val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit) {
+fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composable () -> Unit = { TopAppBar(title = { Text("Aset") }) }) {
     val vm = famosViewModel { AssetListViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val today = vm.today()
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Aset") }) },
+        topBar = topBar,
         floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah aset") },
     ) { padding ->
         val list = rows

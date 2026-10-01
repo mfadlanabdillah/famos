@@ -31,7 +31,7 @@ class StockFlowTest {
         rule.passOnboarding()
 
         waitForText("Semua aman")
-        rule.onNodeWithText("Stok").performClick()
+        rule.openTab("Rumah", "Stok")
         waitForText("Belum ada stok.")
         rule.onNodeWithContentDescription("Tambah stok").performClick()
 
@@ -52,7 +52,7 @@ class StockFlowTest {
         rule.onNodeWithText("Atur").performClick()
         waitForText("Gelap")
         rule.onNodeWithText("Gelap").performClick()
-        rule.onNodeWithText("Stok").performClick()
+        rule.openTab("Rumah", "Stok")
         waitForText("Gas 3 kg")
     }
 }
