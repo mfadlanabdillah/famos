@@ -96,6 +96,14 @@ class SyncManager(
             val s = b.copy(updatedBy = who.uid, updatedByName = who.name).also { db.budgetDao().upsert(it) }
             pushFull(SyncCollection.BUDGETS, s.id, RemoteMappers.toRemote(s))
         }
+        db.reportDao().allReviews().forEach { r ->
+            val s = r.copy(updatedBy = who.uid, updatedByName = who.name).also { db.reportDao().upsertReview(it) }
+            pushFull(SyncCollection.MONTH_REVIEWS, s.id, RemoteMappers.toRemote(s))
+        }
+        db.reportDao().allNotes().forEach { n ->
+            val s = n.copy(updatedBy = who.uid, updatedByName = who.name).also { db.reportDao().upsertNote(it) }
+            pushFull(SyncCollection.MONTH_NOTES, s.id, RemoteMappers.toRemote(s))
+        }
         val linesByTx = ledger.allLines().groupBy { it.transactionId }
         ledger.allTransactions().forEach { t ->
             val s = t.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertTransaction(it) }
@@ -183,6 +191,14 @@ class SyncManager(
                         SyncCollection.BUDGETS -> {
                             val incoming = RemoteMappers.budget(doc.id, doc.data)
                             if (db.budgetDao().get(doc.id) != incoming) db.budgetDao().upsert(incoming)
+                        }
+                        SyncCollection.MONTH_REVIEWS -> {
+                            val incoming = RemoteMappers.review(doc.id, doc.data)
+                            if (db.reportDao().review(doc.id) != incoming) db.reportDao().upsertReview(incoming)
+                        }
+                        SyncCollection.MONTH_NOTES -> {
+                            val incoming = RemoteMappers.note(doc.id, doc.data)
+                            if (db.reportDao().note(doc.id) != incoming) db.reportDao().upsertNote(incoming)
                         }
                         SyncCollection.WALLETS -> {
                             val incoming = RemoteMappers.wallet(doc.id, doc.data)

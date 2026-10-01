@@ -2,6 +2,8 @@ package id.famos.app.core.sync
 
 import id.famos.app.core.db.AssetEntity
 import id.famos.app.core.db.BudgetLimitEntity
+import id.famos.app.core.db.MonthNoteEntity
+import id.famos.app.core.db.MonthReviewEntity
 import id.famos.app.core.db.CategoryEntity
 import id.famos.app.core.db.TransactionEntity
 import id.famos.app.core.db.TransactionLineEntity
@@ -87,6 +89,24 @@ class SyncedWrites(private val db: FamosDatabase, private val sink: SyncSink) {
         dao.deleteLines(saved.id)
         dao.insertLines(savedLines)
         sink.push(SyncCollection.TRANSACTIONS, saved.id, old, RemoteMappers.toRemote(saved, savedLines))
+        return saved
+    }
+
+    suspend fun review(e: MonthReviewEntity): MonthReviewEntity {
+        val dao = db.reportDao()
+        val old = dao.review(e.id)
+        val saved = stamp(e) { who -> e.copy(updatedBy = who.uid, updatedByName = who.name) }
+        dao.upsertReview(saved)
+        sink.push(SyncCollection.MONTH_REVIEWS, saved.id, old?.let(RemoteMappers::toRemote), RemoteMappers.toRemote(saved))
+        return saved
+    }
+
+    suspend fun note(e: MonthNoteEntity): MonthNoteEntity {
+        val dao = db.reportDao()
+        val old = dao.note(e.id)
+        val saved = stamp(e) { who -> e.copy(updatedBy = who.uid, updatedByName = who.name) }
+        dao.upsertNote(saved)
+        sink.push(SyncCollection.MONTH_NOTES, saved.id, old?.let(RemoteMappers::toRemote), RemoteMappers.toRemote(saved))
         return saved
     }
 

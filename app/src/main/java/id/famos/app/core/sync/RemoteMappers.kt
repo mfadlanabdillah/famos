@@ -3,6 +3,8 @@ package id.famos.app.core.sync
 import id.famos.app.core.db.AssetEntity
 import id.famos.app.core.db.BudgetLimitEntity
 import id.famos.app.core.db.CategoryEntity
+import id.famos.app.core.db.MonthNoteEntity
+import id.famos.app.core.db.MonthReviewEntity
 import id.famos.app.core.db.TransactionEntity
 import id.famos.app.core.db.TransactionLineEntity
 import id.famos.app.core.db.WalletEntity
@@ -22,6 +24,7 @@ import java.time.LocalDate
 enum class SyncCollection(val path: String) {
     ASSETS("assets"), BILLS("bills"), STOCK("stock"), RECORDS("records"),
     WALLETS("wallets"), CATEGORIES("categories"), TRANSACTIONS("transactions"), BUDGETS("budget_limits"),
+    MONTH_REVIEWS("month_reviews"), MONTH_NOTES("month_notes"),
 }
 
 /**
@@ -110,6 +113,26 @@ object RemoteMappers {
     fun budget(id: String, m: Map<String, Any?>) = BudgetLimitEntity(
         id = id, categoryId = m.str("categoryId"), amount = m.long("amount"), fromMonth = m.str("fromMonth"),
         onlyThisMonth = m["onlyThisMonth"] as? Boolean ?: false,
+        createdAt = m.instant("createdAt"), updatedAt = m.instant("updatedAt"), deletedAt = m.instantOrNull("deletedAt"),
+        updatedBy = m.strOrNull("updatedBy"), updatedByName = m.strOrNull("updatedByName"),
+    )
+
+    fun toRemote(r: MonthReviewEntity): Map<String, Any?> = mapOf(
+        "discussedAt" to r.discussedAt?.toEpochMilli(), "discussedBy" to r.discussedBy, "ai" to r.ai,
+    ) + meta(r.createdAt, r.updatedAt, r.deletedAt, r.updatedBy, r.updatedByName)
+
+    fun review(id: String, m: Map<String, Any?>) = MonthReviewEntity(
+        id = id, discussedAt = m.instantOrNull("discussedAt"), discussedBy = m.strOrNull("discussedBy"), ai = m.strOrNull("ai"),
+        createdAt = m.instant("createdAt"), updatedAt = m.instant("updatedAt"), deletedAt = m.instantOrNull("deletedAt"),
+        updatedBy = m.strOrNull("updatedBy"), updatedByName = m.strOrNull("updatedByName"),
+    )
+
+    fun toRemote(n: MonthNoteEntity): Map<String, Any?> = mapOf(
+        "month" to n.month, "text" to n.text, "achieved" to n.achieved, "authorName" to n.authorName,
+    ) + meta(n.createdAt, n.updatedAt, n.deletedAt, n.updatedBy, n.updatedByName)
+
+    fun note(id: String, m: Map<String, Any?>) = MonthNoteEntity(
+        id = id, month = m.str("month"), text = m.str("text"), achieved = m["achieved"] as? Boolean, authorName = m.strOrNull("authorName"),
         createdAt = m.instant("createdAt"), updatedAt = m.instant("updatedAt"), deletedAt = m.instantOrNull("deletedAt"),
         updatedBy = m.strOrNull("updatedBy"), updatedByName = m.strOrNull("updatedByName"),
     )

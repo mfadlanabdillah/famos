@@ -70,6 +70,12 @@ class MigrationTest {
         helper.runMigrationsAndValidate(name, 5, true, FamosDatabase.MIGRATION_4_5).close()
     }
 
+    @Test fun migrate5To6AddsReports() = runTest {
+        val name = "migration-56.db"
+        helper.createDatabase(name, 5).close()
+        helper.runMigrationsAndValidate(name, 6, true, FamosDatabase.MIGRATION_5_6).close()
+    }
+
     @Test fun migrate1To2KeepsData() = runTest {
         helper.createDatabase(dbName, 1).apply {
             execSQL(

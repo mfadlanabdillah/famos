@@ -43,6 +43,10 @@ describe('household data', () => {
     await assertSucceeds(setDoc(doc(alice, 'households/h1/transactions/t1'), { type: 'EXPENSE', lines: [] }));
     await assertSucceeds(setDoc(doc(alice, 'households/h1/budget_limits/b1'), { categoryId: 'cat-food', amount: 2000000 }));
     await assertFails(setDoc(doc(user('eve'), 'households/h1/budget_limits/b2'), { amount: 1 }));
+    await assertSucceeds(setDoc(doc(alice, 'households/h1/month_reviews/2026-09'), { discussedBy: 'Rina' }));
+    await assertSucceeds(setDoc(doc(alice, 'households/h1/month_notes/n1'), { month: '2026-09', text: 'Nabung' }));
+    await assertFails(setDoc(doc(user('eve'), 'households/h1/month_notes/n2'), { text: 'x' }));
+    await assertFails(getDoc(doc(user('eve'), 'households/h1/month_reviews/2026-09')));
   });
 
   test('outsider cannot read or write', async () => {

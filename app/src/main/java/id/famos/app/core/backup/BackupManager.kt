@@ -28,6 +28,8 @@ class BackupManager(
             db.assetDao().all(), db.billDao().all(), db.recordDao().all(), db.stockDao().all(),
             ledger.allWallets(), ledger.allCategories(), ledger.allTransactions(), ledger.allLines(),
             db.budgetDao().all(),
+            db.reportDao().allReviews(),
+            db.reportDao().allNotes(),
         )
         val manifest = BackupManifest(
             schemaVersion = SCHEMA_VERSION,
@@ -81,6 +83,8 @@ class BackupManager(
                     db.ledgerDao().clearCategories()
                     db.ledgerDao().clearWallets()
                     db.budgetDao().clear()
+                    db.reportDao().clearReviews()
+                    db.reportDao().clearNotes()
                     db.assetDao().insertAll(content.data.assets)
                     db.billDao().insertAll(content.data.bills)
                     db.recordDao().insertAll(content.data.records)
@@ -90,6 +94,8 @@ class BackupManager(
                     db.ledgerDao().insertTransactions(content.data.transactions)
                     db.ledgerDao().insertLines(content.data.transactionLines)
                     db.budgetDao().insertAll(content.data.budgetLimits)
+                    db.reportDao().insertReviews(content.data.monthReviews)
+                    db.reportDao().insertNotes(content.data.monthNotes)
                     // Older backups have no ledger: add defaults and turn paid amounts into expenses.
                     val sql = db.openHelper.writableDatabase
                     LedgerSeed.apply(sql)
@@ -147,8 +153,8 @@ class BackupManager(
     }
 
     companion object {
-        /** 2: stock items. 3: finance ledger. 4: budgets. Older versions import with defaults for missing fields. */
-        const val SCHEMA_VERSION = 4
+        /** 2: stock items. 3: finance ledger. 4: budgets. 5: monthly reviews and notes. Older versions import with defaults for missing fields. */
+        const val SCHEMA_VERSION = 5
         private const val MANIFEST = "manifest.json"
         private const val DATA = "data.json"
         private const val INVALID = "File backup tidak valid"

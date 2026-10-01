@@ -45,6 +45,8 @@ data class BackupData(
     val transactions: List<TransactionEntity> = emptyList(),
     val transactionLines: List<TransactionLineEntity> = emptyList(),
     val budgetLimits: List<BudgetLimitEntity> = emptyList(),
+    val monthReviews: List<id.famos.app.core.db.MonthReviewEntity> = emptyList(),
+    val monthNotes: List<id.famos.app.core.db.MonthNoteEntity> = emptyList(),
 )
 
 private object LocalDateSerializer : KSerializer<LocalDate> {
