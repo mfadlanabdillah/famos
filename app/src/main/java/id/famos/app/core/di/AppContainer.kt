@@ -96,6 +96,7 @@ class AppContainer(val context: Context) {
             notifier = notifier,
             settings = settings,
             clock = clock,
+            tasks = listOf(id.famos.app.core.reminder.MonthlyReportReminder(db, reports) { notifier.postReport(it) }),
         )
     }
     val aiSettings by lazy { AiSettingsStore(context.aiDataStore) }

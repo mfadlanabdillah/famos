@@ -91,7 +91,7 @@ private val TABS = listOf(
 private const val NEW_TX = "new:"
 
 /** Where a notification should take the user: an item, or the budget screen. */
-data class DeepLink(val refType: RefType?, val refId: String?, val budget: Boolean = false)
+data class DeepLink(val refType: RefType?, val refId: String?, val budget: Boolean = false, val reportMonth: String? = null)
 
 private fun NavHostController.openItem(refType: RefType, refId: String) =
     navigate(

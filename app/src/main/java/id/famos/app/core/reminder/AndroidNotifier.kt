@@ -116,7 +116,34 @@ class AndroidNotifier(private val context: Context) : Notifier {
         notify(NotificationManagerCompat.from(context), ("budget-" + row.category.id).hashCode(), notification)
     }
 
+    /** Day-1 notification that last month's report is ready. */
+    fun postReport(month: java.time.YearMonth) {
+        if (!canPost()) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(REPORT_CHANNEL_ID, "Laporan bulanan", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Pengingat tanggal 1 bahwa laporan bulan lalu siap dibahas"
+            },
+        )
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_REPORT)
+            putExtra(MainActivity.EXTRA_MONTH, month.toString())
+        }
+        val notificationId = "report-$month".hashCode()
+        val pending = PendingIntent.getActivity(context, notificationId, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, REPORT_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("📊 Laporan ${id.famos.app.feature.finance.monthLabel(month)} siap")
+            .setContentText("Waktunya ngobrol bulanan: lihat ringkasan, catatan, dan saran.")
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        notify(NotificationManagerCompat.from(context), notificationId, notification)
+    }
+
     companion object {
+        const val REPORT_CHANNEL_ID = "report"
         const val BUDGET_CHANNEL_ID = "budget"
         const val CHANNEL_ID = "reminders"
         private const val GROUP = "famos_reminders"

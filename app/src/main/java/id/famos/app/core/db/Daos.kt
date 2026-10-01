@@ -109,6 +109,9 @@ interface NotificationLogDao {
     @Query("SELECT * FROM notification_log WHERE firedOn = :day")
     suspend fun firedOn(day: LocalDate): List<NotificationLogEntity>
 
+    @Query("SELECT COUNT(*) FROM notification_log WHERE refId = :refId AND dueDate = :dueDate")
+    suspend fun count(refId: String, dueDate: LocalDate): Int
+
     @Query("DELETE FROM notification_log WHERE firedOn < :before")
     suspend fun prune(before: LocalDate)
 }
