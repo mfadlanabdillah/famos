@@ -70,8 +70,10 @@ the header.
   only); rules emulator tests extended. **Rules must be republished.**
 - "Applied" state of an AI action is not stored: an action shows "✓ Diterapkan" when the budget
   limit for M+1 already equals its amount; otherwise the chip can be tapped.
-- Reminder: a new `ReminderSource` in the existing engine (notification hour, catch-up after the
-  phone was off, reboot). On day 1 it notifies "📊 Laporan {M−1} siap · waktunya ngobrol bulanan"
+- Reminder: a `DailyTask` run by the existing `ReminderRunner` after its sources (notification
+  hour, catch-up after the phone was off, reboot). Not a `ReminderSource`: a report is not a due
+  item and must not appear in the dashboard buckets or repeat daily as "overdue". Deduplicated
+  through the existing notification log (refId `report-{M−1}`, dueDate = day 1 of M). On day 1 it notifies "📊 Laporan {M−1} siap · waktunya ngobrol bulanan"
   when M−1 has at least one transaction, once per month per phone. Tap opens `report/{M−1}`.
 - Beranda card "📊 Laporan {M−1} siap · Buka" while review M−1 is not discussed and M−1 has
   transactions; disappears on both phones once one partner marks it discussed.
