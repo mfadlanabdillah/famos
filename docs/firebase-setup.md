@@ -84,3 +84,9 @@ Di kedua HP: Atur → **Akun & Household**.
 `firestore.rules` menambah koleksi `wallets`, `categories`, dan `transactions`. Publish ulang rules
 (console → Firestore → Rules, atau `npx firebase deploy --only firestore:rules`). Tanpa ini, sinkron
 data keuangan ditolak (`PERMISSION_DENIED`) sementara data lain tetap tersinkron.
+
+## Update 0.7.0 (Anggaran)
+
+`firestore.rules` menambah koleksi `budget_limits`. Publish ulang rules seperti di atas. Tanpa ini,
+anggaran tidak tersinkron antar HP (data lain tetap jalan). Catatan notifikasi anggaran (`budget_alerts`)
+tetap lokal per HP, jadi tiap HP memberi tahu sekali sendiri.

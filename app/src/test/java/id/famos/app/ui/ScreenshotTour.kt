@@ -77,6 +77,10 @@ class ScreenshotTour {
         l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today, listOf(line("bca", "cat-groceries", -200_000), line("bca", "cat-health", -85_000)), "Indomaret"))
         l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.TRANSFER, today.minusDays(1), listOf(line("bca", null, -500_000), line("wallet-main", null, 500_000)), "Tarik tunai"))
         l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today.minusDays(1), listOf(line("wallet-main", "cat-transport", -25_000)), "Ojek"))
+        val month = java.time.YearMonth.from(today)
+        c.budgets.setLimit("cat-groceries", month, 2_000_000, onlyThisMonth = false)
+        c.budgets.setLimit("cat-food", month, 1_500_000, onlyThisMonth = false)
+        c.budgets.setLimit("cat-transport", month, 600_000, onlyThisMonth = false)
     }
 
     private fun tour(prefix: String) {
@@ -84,6 +88,11 @@ class ScreenshotTour {
         rule.openTab("Keuangan", "Transaksi"); rule.waitForText("Makan siang"); shot("${prefix}02-keuangan-transaksi")
         rule.onNodeWithText("Indomaret").performClick(); rule.waitForText("RINCIAN"); shot("${prefix}03-transaksi-detail")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.openTab("Keuangan", "Anggaran"); rule.waitForText("dari Rp600.000"); shot("${prefix}04a-keuangan-anggaran")
+        rule.onNodeWithText("dari Rp600.000 ✎").performClick(); rule.waitForText("Simpan anggaran"); shot("${prefix}04b-anggaran-atur")
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss))[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
+        rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
         rule.openTab("Keuangan", "Dompet"); rule.waitForText("Total saldo"); shot("${prefix}04-keuangan-dompet")
         rule.openTab("Keuangan", "Tagihan"); rule.waitForText("Internet"); shot("${prefix}05-keuangan-tagihan")
         rule.openTab("Rumah", "Aset"); rule.waitForText("Motor Beat"); shot("${prefix}06-rumah-aset")

@@ -95,9 +95,9 @@ class AndroidNotifier(private val context: Context) : Notifier {
             },
         )
         val s = row.status
-        val title = if (threshold >= 100) "${row.category.icon} ${row.category.name} lewat anggaran" else "${row.category.icon} ${row.category.name} sudah ${s.percent}%"
+        val title = if (threshold >= 100) "${row.category.icon} Anggaran ${row.category.name} ${if (s.remaining == 0L) "habis" else "terlewati"}" else "${row.category.icon} ${row.category.name} sudah ${s.percent}%"
         val text = if (threshold >= 100) {
-            "Lewat ${formatRupiah(-s.remaining)} dari anggaran ${formatRupiah(s.limit)}"
+            if (s.remaining == 0L) "Terpakai penuh ${formatRupiah(s.limit)}" else "Lewat ${formatRupiah(-s.remaining)} dari anggaran ${formatRupiah(s.limit)}"
         } else {
             "Sisa ${formatRupiah(s.remaining)} untuk $daysLeft hari"
         }

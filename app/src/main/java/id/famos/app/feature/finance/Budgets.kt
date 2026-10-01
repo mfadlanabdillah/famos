@@ -88,12 +88,15 @@ import java.time.YearMonth
 
 /** Text under a budget row: over, pace warning, or fine. */
 fun budgetStatusText(s: BudgetStatus): String = when {
-    s.level == BudgetLevel.OVER -> "Lewat ${formatRupiah(-s.remaining)}"
+    s.level == BudgetLevel.OVER -> overText(s)
     s.runOutDay != null && s.ahead -> "Lebih cepat · habis ±tgl ${s.runOutDay}"
     s.ahead -> "Lebih cepat dari jadwal"
     s.level == BudgetLevel.WARN -> "Hampir habis · sisa ${formatRupiah(s.remaining)}"
     else -> "Aman · sisa ${formatRupiah(s.remaining)}"
 }
+
+/** "Habis" at exactly the limit, "Lewat RpX" beyond it. */
+fun overText(s: BudgetStatus): String = if (s.remaining == 0L) "Habis" else "Lewat ${formatRupiah(-s.remaining)}"
 
 fun budgetColor(s: BudgetStatus, c: FamosColors): Color = when {
     s.level == BudgetLevel.OVER -> c.statusOverdue
@@ -155,7 +158,7 @@ private fun BudgetMonthCard(month: YearMonth, rows: List<BudgetRow>, current: Bo
             Text("›", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
         }
         Text(
-            if (limit - spent >= 0) "Sisa ${formatRupiah(limit - spent)}" else "Lewat ${formatRupiah(spent - limit)}",
+            if (limit - spent == 0L && limit > 0) "Anggaran habis" else if (limit - spent >= 0) "Sisa ${formatRupiah(limit - spent)}" else "Lewat ${formatRupiah(spent - limit)}",
             color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
         )
         Text("dari ${formatRupiah(limit)} · terpakai $pct%", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
@@ -192,7 +195,7 @@ private fun BudgetRowView(row: BudgetRow, current: Boolean, onClick: () -> Unit,
             Spacer(Modifier.width(Spacing.m))
             Column(Modifier.weight(1f)) {
                 Text(row.category.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                Text(if (current) budgetStatusText(s) else if (s.level == BudgetLevel.OVER) "Lewat ${formatRupiah(-s.remaining)}" else "Sisa ${formatRupiah(s.remaining)}", style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (current) budgetStatusText(s) else if (s.level == BudgetLevel.OVER) overText(s) else "Sisa ${formatRupiah(s.remaining)}", style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.clickable(onClick = onEdit)) {
                 Text(formatRupiah(s.spent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (s.level == BudgetLevel.OVER) colors.statusOverdue else colors.onSurface)

@@ -5,6 +5,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import id.famos.app.core.domain.BudgetCalculator
 import id.famos.app.core.domain.BudgetLevel
 import id.famos.app.feature.finance.budgetColor
+import id.famos.app.feature.finance.overText
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -418,7 +419,7 @@ private fun BudgetAttentionCard(rows: List<BudgetRow>, onOpen: () -> Unit) {
         }
         Text(
             rows.take(3).joinToString(" · ") { r ->
-                if (r.status.level == BudgetLevel.OVER) "${r.category.name} lewat ${formatRupiah(-r.status.remaining)}"
+                if (r.status.level == BudgetLevel.OVER) "${r.category.name} ${overText(r.status).lowercase()}"
                 else "${r.category.name} ${r.status.percent}%" + (r.status.runOutDay?.let { ", habis ±tgl $it" } ?: "")
             },
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.xs),

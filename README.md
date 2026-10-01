@@ -9,6 +9,11 @@ tanpa server. Tampilan terang, gelap, atau ikut sistem.
 dalam ±5 detik lewat tombol **+**, split satu struk ke beberapa kategori, ringkasan bulanan
 (masuk, keluar, sisa), dan pembayaran tagihan/servis/isi ulang stok otomatis tercatat sebagai pengeluaran.
 
+**Anggaran:** batas bulanan per kategori pengeluaran (sekali atur berlaku tiap bulan, bisa dikecualikan
+untuk satu bulan). Keuangan → Anggaran menampilkan sisa, laju belanja ("habis ±tgl 17"), dan warna
+kuning/merah; notifikasi di 80% dan 100% (sekali per kategori per bulan, di kedua HP); kartu peringatan
+di Beranda; catat cepat menampilkan "Makan: sisa RpX".
+
 Opsional: **Sinkron dengan pasangan** (household 2 orang) lewat Firebase — lihat
 [`docs/firebase-setup.md`](docs/firebase-setup.md). Tanpa setup itu app tetap berjalan dalam mode lokal.
 
@@ -20,6 +25,7 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 - Spec stok + design system: `docs/superpowers/specs/2026-09-27-famos-stock-and-design-system-design.md`
 - Spec analisis AI: `docs/superpowers/specs/2026-09-27-famos-ai-analysis-design.md`
 - Spec keuangan (buku kas): `docs/superpowers/specs/2026-10-01-famos-finance-ledger-design.md`
+- Spec anggaran: `docs/superpowers/specs/2026-10-01-famos-budgets-design.md`
 - Spec poles UI v0.5: `docs/superpowers/specs/2026-09-27-famos-ui-polish-design.md`
 - Spec sinkron household: `docs/superpowers/specs/2026-09-27-famos-household-sync-design.md`
 - Plan: `docs/superpowers/plans/`
@@ -27,12 +33,12 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.6.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.7.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.6.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.7.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 
@@ -134,4 +140,7 @@ Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.c
 - [ ] Tandai lunas tagihan dengan nominal + pilih dompet: muncul di Transaksi sebagai "otomatis"; hapus riwayatnya, transaksinya ikut hilang.
 - [ ] Update dari 0.5.x: pembayaran lama bernominal muncul sebagai transaksi di dompet "Utama".
 - [ ] Sinkron keuangan: **publish ulang `firestore.rules`** (ada koleksi baru `wallets`, `categories`, `transactions`), lalu transaksi dari HP A muncul di HP B.
+- [ ] Anggaran: Keuangan → Anggaran → atur Makan Rp100.000; catat 85.000 Makan → hint "Makan: sisa Rp15.000", notifikasi "sudah 85%", kartu kuning di Beranda.
+- [ ] Anggaran "Hanya bulan ini" tidak mengubah bulan depan (‹ › di kartu bulan).
+- [ ] Sinkron anggaran: **publish ulang `firestore.rules`** (koleksi baru `budget_limits`); anggaran dari HP A muncul di HP B, dan pengeluaran dari A memicu notifikasi di B.
 - [ ] Analisis AI: dialog persetujuan muncul sekali; insight muncul bertahap; Stop menghentikan; mode pesawat → pesan "Tidak ada koneksi internet".
