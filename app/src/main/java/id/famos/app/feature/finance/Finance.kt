@@ -127,12 +127,13 @@ fun FinanceScreen(
     onOpenWallet: (String) -> Unit,
     onAddWallet: () -> Unit,
     onOpenCategoryMonth: (String, YearMonth) -> Unit,
+    onOpenReport: (YearMonth) -> Unit,
 ) {
     val header: @Composable () -> Unit = {
         id.famos.app.core.ui.components.SectionedTopBar("Keuangan", listOf("Transaksi", "Anggaran", "Tagihan", "Dompet"), section, onSection)
     }
     when (section) {
-        FinanceSection.TRANSACTIONS -> TransactionsTab(header, onOpenTransaction)
+        FinanceSection.TRANSACTIONS -> TransactionsTab(header, onOpenTransaction, onOpenReport)
         FinanceSection.BUDGETS -> BudgetsTab(header, onOpenCategoryMonth)
         FinanceSection.BILLS -> BillListScreen(onOpen = onOpenBill, onAdd = onAddBill, topBar = header)
         else -> WalletsTab(header, onOpenWallet, onAddWallet)
@@ -140,7 +141,7 @@ fun FinanceScreen(
 }
 
 @Composable
-private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit) {
+private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit, onOpenReport: (YearMonth) -> Unit) {
     val vm = famosViewModel { TransactionsViewModel(it) }
     val lookup = famosViewModel { LedgerLookupViewModel(it) }
     val month by vm.month.collectAsStateWithLifecycle()
@@ -152,7 +153,7 @@ private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> 
 
     Scaffold(topBar = header) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = Spacing.xl)) {
-            item { MonthCard(month, summary, onPrev = { vm.shift(-1) }, onNext = { vm.shift(1) }) }
+            item { MonthCard(month, summary, onPrev = { vm.shift(-1) }, onNext = { vm.shift(1) }, onReport = { onOpenReport(month) }) }
             if (items.itemCount == 0 && items.loadState.refresh !is androidx.paging.LoadState.Loading) {
                 item {
                     IllustratedEmpty(IllustrationKind.EMPTY_HISTORY, "Belum ada transaksi di ${monthLabel(month)}", "Tekan + untuk mencatat pemasukan atau pengeluaran.")
@@ -224,7 +225,7 @@ fun TransactionRowView(row: id.famos.app.core.db.TransactionRow, categories: Map
 }
 
 @Composable
-private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Unit, onNext: () -> Unit, onReport: () -> Unit) {
     val s = summary ?: MonthSummary(0, 0)
     Column(
         Modifier.fillMaxWidth().padding(Spacing.m).clip(RoundedCornerShape(Radius.l)).background(FamosTheme.colors.gradient).padding(Spacing.l),
@@ -248,6 +249,11 @@ private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Un
             }
             Text("$pct% pemasukan terpakai", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
         }
+        Text(
+            "📊 Laporan ›", color = Color.White, style = MaterialTheme.typography.labelLarge,
+            modifier = Modifier.padding(top = Spacing.s).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.2f))
+                .clickable(onClick = onReport).padding(horizontal = Spacing.m, vertical = Spacing.xs),
+        )
     }
 }
 

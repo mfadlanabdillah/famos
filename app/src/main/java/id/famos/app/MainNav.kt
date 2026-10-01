@@ -67,6 +67,7 @@ import id.famos.app.feature.finance.CategoriesScreen
 import id.famos.app.feature.finance.CategoryTransactionsScreen
 import id.famos.app.feature.finance.FinanceScreen
 import id.famos.app.feature.finance.FinanceSection
+import id.famos.app.feature.report.ReportScreen
 import id.famos.app.feature.finance.QuickAddSheet
 import id.famos.app.feature.finance.TransactionDetailScreen
 import id.famos.app.feature.finance.WalletDetailScreen
@@ -126,6 +127,8 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             if (deepLink.budget) {
                 financeSection = FinanceSection.BUDGETS
                 nav.openTab("finance")
+            } else if (deepLink.reportMonth != null) {
+                nav.navigate("report/${deepLink.reportMonth}")
             } else if (deepLink.refType != null && deepLink.refId != null) {
                 nav.openItem(deepLink.refType, deepLink.refId)
             }
@@ -187,6 +190,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     onOpenAi = { nav.navigate("ai") },
                     onOpenExpense = { financeSection = FinanceSection.TRANSACTIONS; nav.openTab("finance") },
                     onOpenBudgets = { financeSection = FinanceSection.BUDGETS; nav.openTab("finance") },
+                    onOpenReport = { nav.navigate("report/$it") },
                 )
             }
             composable("home") {
@@ -207,7 +211,8 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     onAddBill = { nav.navigate("bill-form") },
                     onOpenWallet = { nav.navigate("wallet/$it") },
                     onAddWallet = { nav.navigate("wallet-form") },
-                    onOpenCategoryMonth = { cat, month -> nav.navigate("category-tx/$cat/$month") },
+                    onOpenCategoryMonth = { cat, month -> nav.navigate("category-month/$cat/$month") },
+                    onOpenReport = { nav.navigate("report/$it") },
                 )
             }
             composable("ai") {
@@ -225,7 +230,14 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
             composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
             composable("categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
-            composable("category-tx/{categoryId}/{month}") { e ->
+            composable("report/{month}") { e ->
+                ReportScreen(
+                    month = java.time.YearMonth.parse(e.arguments!!.getString("month")!!),
+                    onBack = { nav.popBackStack() },
+                    onOpenCategory = { cat, month -> nav.navigate("category-month/$cat/$month") },
+                )
+            }
+            composable("category-month/{categoryId}/{month}") { e ->
                 CategoryTransactionsScreen(
                     categoryId = e.arguments!!.getString("categoryId")!!,
                     month = java.time.YearMonth.parse(e.arguments!!.getString("month")!!),

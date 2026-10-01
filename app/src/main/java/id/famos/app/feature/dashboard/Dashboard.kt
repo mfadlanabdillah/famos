@@ -143,6 +143,11 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
         .map { l -> l.filter { BudgetCalculator.needsAttention(it.status) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Last month's report is waiting to be discussed. */
+    val lastMonth: java.time.YearMonth = java.time.YearMonth.now(c.clock).minusMonths(1)
+    val reportPending: StateFlow<Boolean> = c.reports.observeUndiscussed(lastMonth)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val sync = c.sync.status
 
     fun refresh() {
@@ -182,12 +187,14 @@ fun DashboardScreen(
     onOpenAi: () -> Unit,
     onOpenExpense: () -> Unit = {},
     onOpenBudgets: () -> Unit = {},
+    onOpenReport: (java.time.YearMonth) -> Unit = {},
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val months by vm.months.collectAsStateWithLifecycle()
     val totalBalance by vm.totalBalance.collectAsStateWithLifecycle()
     val budgetAlerts by vm.budgetAlerts.collectAsStateWithLifecycle()
+    val reportPending by vm.reportPending.collectAsStateWithLifecycle()
     val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -240,6 +247,7 @@ fun DashboardScreen(
                 }
             }
             item { Hero(summary.needsAction, totalBalance, months, onOpenExpense, onOpenAi) }
+            if (reportPending) item(key = "report") { ReportReadyCard(vm.lastMonth) { onOpenReport(vm.lastMonth) } }
             if (budgetAlerts.isNotEmpty()) item(key = "budget-alerts") { BudgetAttentionCard(budgetAlerts, onOpenBudgets) }
             if (summary.categoryCounts.isNotEmpty()) item {
                 Row(
@@ -425,5 +433,21 @@ private fun BudgetAttentionCard(rows: List<BudgetRow>, onOpen: () -> Unit) {
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.xs),
             maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+@Composable
+private fun ReportReadyCard(month: java.time.YearMonth, onOpen: () -> Unit) {
+    val colors = FamosTheme.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs).clip(RoundedCornerShape(Radius.m))
+            .background(colors.surface).clickable(onClick = onOpen).padding(Spacing.m),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("📊 Laporan ${id.famos.app.feature.finance.monthLabel(month)} siap", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text("Waktunya ngobrol bulanan berdua", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Text("Buka ›", style = MaterialTheme.typography.labelLarge, color = colors.primary)
     }
 }
