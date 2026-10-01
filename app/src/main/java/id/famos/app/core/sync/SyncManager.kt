@@ -83,6 +83,20 @@ class SyncManager(
             val s = st.copy(updatedBy = who.uid, updatedByName = who.name).also { db.stockDao().upsert(it) }
             pushFull(SyncCollection.STOCK, s.id, RemoteMappers.toRemote(s))
         }
+        val ledger = db.ledgerDao()
+        ledger.allWallets().forEach { w ->
+            val s = w.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertWallet(it) }
+            pushFull(SyncCollection.WALLETS, s.id, RemoteMappers.toRemote(s))
+        }
+        ledger.allCategories().forEach { c ->
+            val s = c.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertCategory(it) }
+            pushFull(SyncCollection.CATEGORIES, s.id, RemoteMappers.toRemote(s))
+        }
+        val linesByTx = ledger.allLines().groupBy { it.transactionId }
+        ledger.allTransactions().forEach { t ->
+            val s = t.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertTransaction(it) }
+            pushFull(SyncCollection.TRANSACTIONS, s.id, RemoteMappers.toRemote(s, linesByTx[s.id].orEmpty()))
+        }
         db.recordDao().all().forEach { r ->
             val owner = if (r.photoPath != null) r.photoOwnerName ?: who.name else r.photoOwnerName
             val s = r.copy(updatedBy = who.uid, updatedByName = who.name, hasPhoto = r.hasPhoto || r.photoPath != null, photoOwnerName = owner)
@@ -161,6 +175,23 @@ class SyncManager(
                             val incoming = RemoteMappers.stock(doc.id, doc.data)
                             if (db.stockDao().get(doc.id) != incoming) db.stockDao().upsert(incoming)
                             touchedStock += doc.id
+                        }
+                        SyncCollection.WALLETS -> {
+                            val incoming = RemoteMappers.wallet(doc.id, doc.data)
+                            if (db.ledgerDao().wallet(doc.id) != incoming) db.ledgerDao().upsertWallet(incoming)
+                        }
+                        SyncCollection.CATEGORIES -> {
+                            val incoming = RemoteMappers.category(doc.id, doc.data)
+                            if (db.ledgerDao().category(doc.id) != incoming) db.ledgerDao().upsertCategory(incoming)
+                        }
+                        SyncCollection.TRANSACTIONS -> {
+                            val (tx, lines) = RemoteMappers.transaction(doc.id, doc.data)
+                            val dao = db.ledgerDao()
+                            if (dao.transaction(doc.id) != tx || dao.lines(doc.id).sortedBy { it.id } != lines.sortedBy { it.id }) {
+                                dao.upsertTransaction(tx)
+                                dao.deleteLines(tx.id)
+                                dao.insertLines(lines)
+                            }
                         }
                         SyncCollection.RECORDS -> {
                             val local = db.recordDao().get(doc.id)

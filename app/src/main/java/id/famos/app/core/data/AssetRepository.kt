@@ -6,6 +6,7 @@ import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.RefType
+import id.famos.app.core.domain.TxSource
 import id.famos.app.core.sync.NoSync
 import id.famos.app.core.sync.SyncSink
 import id.famos.app.core.sync.SyncedWrites
@@ -16,6 +17,7 @@ import java.time.LocalDate
 
 class AssetRepository(private val db: FamosDatabase, private val clock: Clock, sync: SyncSink = NoSync) {
     private val writes = SyncedWrites(db, sync)
+    private val ledger = LedgerRepository(db, clock, sync)
     private val dao = db.assetDao()
 
     fun observeAll(): Flow<List<AssetEntity>> = dao.observeActive()
@@ -55,9 +57,13 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock, s
         amount: Long?,
         note: String?,
         photoPath: String?,
+        walletId: String? = null,
     ) = db.withTransaction {
         val asset = requireNotNull(dao.get(id)) { "Aset tidak ditemukan" }
         val now = Instant.now(clock)
+        val txId = if (amount != null && amount > 0) {
+            ledger.createLinkedExpense(TxSource.SERVICE, "SERVICE", walletId ?: ledger.lastUsedWalletId(), amount, doneAt)
+        } else null
         writes.record(
             RecordEntity(
                 refType = RefType.ASSET,
@@ -70,6 +76,7 @@ class AssetRepository(private val db: FamosDatabase, private val clock: Clock, s
                 photoPath = photoPath,
                 createdAt = now,
                 updatedAt = now,
+                transactionId = txId,
             ),
         )
         val newCurrent = listOfNotNull(asset.currentKm, km).maxOrNull()

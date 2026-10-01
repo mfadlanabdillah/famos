@@ -5,6 +5,7 @@ import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.db.StockItemEntity
 import id.famos.app.core.domain.RefType
+import id.famos.app.core.domain.TxSource
 import id.famos.app.core.sync.NoSync
 import id.famos.app.core.sync.SyncSink
 import id.famos.app.core.sync.SyncedWrites
@@ -17,6 +18,7 @@ import java.time.LocalDate
 
 class StockRepository(private val db: FamosDatabase, private val clock: Clock, sync: SyncSink = NoSync) {
     private val writes = SyncedWrites(db, sync)
+    private val ledger = LedgerRepository(db, clock, sync)
     private val dao = db.stockDao()
 
     fun observeAll(): Flow<List<StockItemEntity>> = dao.observeActive()
@@ -53,13 +55,16 @@ class StockRepository(private val db: FamosDatabase, private val clock: Clock, s
     }
 
     /** Records a refill. Returns the new status (next estimated run-out). */
-    suspend fun refill(id: String, date: LocalDate, amount: Long?, note: String?): StockStatus = db.withTransaction {
+    suspend fun refill(id: String, date: LocalDate, amount: Long?, note: String?, walletId: String? = null): StockStatus = db.withTransaction {
         val item = requireNotNull(dao.get(id)) { "Stok tidak ditemukan" }
         val now = Instant.now(clock)
+        val txId = if (amount != null && amount > 0) {
+            ledger.createLinkedExpense(TxSource.STOCK, "STOCK", walletId ?: ledger.lastUsedWalletId(), amount, date)
+        } else null
         writes.record(
             RecordEntity(
                 refType = RefType.STOCK, refId = id, periodDueDate = status(item).effectiveDue,
-                doneAt = date, amount = amount, note = note, createdAt = now, updatedAt = now,
+                doneAt = date, amount = amount, note = note, createdAt = now, updatedAt = now, transactionId = txId,
             ),
         )
         val updated = item.copy(

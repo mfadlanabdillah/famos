@@ -47,6 +47,15 @@ interface LedgerDao {
     @Query("SELECT COUNT(*) FROM transaction_lines WHERE walletId = :walletId AND deletedAt IS NULL")
     suspend fun lineCountForWallet(walletId: String): Int
 
+    /** Wallet of the most recently created money-out line, for preselecting in forms. */
+    @Query(
+        """SELECT l.walletId FROM transaction_lines l JOIN transactions t ON t.id = l.transactionId
+           JOIN wallets w ON w.id = l.walletId
+           WHERE l.deletedAt IS NULL AND w.archived = 0 AND w.deletedAt IS NULL
+           ORDER BY t.createdAt DESC LIMIT 1""",
+    )
+    suspend fun lastUsedWalletId(): String?
+
     // Categories
     @Query("SELECT * FROM categories WHERE deletedAt IS NULL ORDER BY kind, sortOrder, name COLLATE NOCASE")
     fun observeCategories(): Flow<List<CategoryEntity>>

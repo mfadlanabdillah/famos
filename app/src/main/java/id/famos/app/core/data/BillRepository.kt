@@ -5,6 +5,8 @@ import id.famos.app.core.db.FamosDatabase
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.domain.DueCalculator
 import id.famos.app.core.domain.RefType
+import id.famos.app.core.domain.TxSource
+import androidx.room.withTransaction
 import id.famos.app.core.sync.NoSync
 import id.famos.app.core.sync.SyncSink
 import id.famos.app.core.sync.SyncedWrites
@@ -15,6 +17,7 @@ import java.time.LocalDate
 
 class BillRepository(private val db: FamosDatabase, private val clock: Clock, sync: SyncSink = NoSync) {
     private val writes = SyncedWrites(db, sync)
+    private val ledger = LedgerRepository(db, clock, sync)
     private val dao = db.billDao()
 
     fun observeAll(): Flow<List<BillEntity>> = dao.observeActive()
@@ -37,9 +40,13 @@ class BillRepository(private val db: FamosDatabase, private val clock: Clock, sy
     }
 
     /** Closes the active (earliest unpaid) cycle. */
-    suspend fun markPaid(id: String, doneAt: LocalDate, amount: Long?, note: String?, photoPath: String?) {
+    /** Closes the active cycle; with an amount it also records the expense from [walletId]. */
+    suspend fun markPaid(id: String, doneAt: LocalDate, amount: Long?, note: String?, photoPath: String?, walletId: String? = null) = db.withTransaction {
         val bill = requireNotNull(dao.get(id)) { "Tagihan tidak ditemukan" }
         val now = Instant.now(clock)
+        val txId = if (amount != null && amount > 0) {
+            ledger.createLinkedExpense(TxSource.BILL, "BILLS", walletId ?: ledger.lastUsedWalletId(), amount, doneAt)
+        } else null
         writes.record(
             RecordEntity(
                 refType = RefType.BILL,
@@ -51,7 +58,9 @@ class BillRepository(private val db: FamosDatabase, private val clock: Clock, sy
                 photoPath = photoPath,
                 createdAt = now,
                 updatedAt = now,
+                transactionId = txId,
             ),
         )
+        Unit
     }
 }

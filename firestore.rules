@@ -51,7 +51,7 @@ service cloud.firestore {
       allow delete: if false;
 
       match /{collection}/{docId} {
-        allow read, write: if collection in ['assets', 'bills', 'stock', 'records'] && isMember(hid);
+        allow read, write: if collection in ['assets', 'bills', 'stock', 'records', 'wallets', 'categories', 'transactions'] && isMember(hid);
       }
     }
 
