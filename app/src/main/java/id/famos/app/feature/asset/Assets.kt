@@ -122,7 +122,7 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
     val today = vm.today()
     Scaffold(
         topBar = topBar,
-        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah aset") },
+        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah aset", label = "Aset") },
     ) { padding ->
         val list = rows
         when {

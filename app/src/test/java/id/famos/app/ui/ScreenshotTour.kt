@@ -8,6 +8,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import id.famos.app.MainActivity
 import id.famos.app.core.db.AssetEntity
@@ -62,20 +64,37 @@ class ScreenshotTour {
         c.stock.create(StockItemEntity(id = "galon", name = "Galon", icon = "💧", estimateDays = 6, lastRefillDate = today.minusDays(4), createdAt = t, updatedAt = t))
         c.stock.create(StockItemEntity(id = "beras", name = "Beras 10 kg", icon = "🍚", estimateDays = 30, lastRefillDate = today.minusDays(12), createdAt = t, updatedAt = t))
         c.bills.markPaid("pbb", today.minusDays(40), 1_200_000, "Lunas via m-banking", null)
+        val l = c.ledger
+        l.saveWallet(id.famos.app.core.db.WalletEntity("bca", "BCA", id.famos.app.core.domain.WalletType.BANK, "🏦", 4_000_000, today.minusMonths(6), createdAt = t, updatedAt = t))
+        l.saveWallet(id.famos.app.core.db.WalletEntity("gopay", "GoPay", id.famos.app.core.domain.WalletType.EWALLET, "📱", 250_000, today.minusMonths(6), createdAt = t, updatedAt = t))
+        fun line(w: String, c: String?, a: Long) = id.famos.app.core.domain.LineDraft(w, c, a)
+        (0L..5L).forEach { m ->
+            val d = today.minusMonths(m).withDayOfMonth(minOf(25, today.minusMonths(m).lengthOfMonth()))
+            if (!d.isAfter(today)) l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.INCOME, d, listOf(line("bca", "cat-salary", 12_500_000)), "Gaji"))
+            l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today.minusMonths(m).withDayOfMonth(3), listOf(line("bca", "cat-groceries", -(1_800_000 + m * 150_000))), "Belanja bulanan"))
+        }
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today, listOf(line("gopay", "cat-food", -45_000)), "Makan siang"))
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today, listOf(line("bca", "cat-groceries", -200_000), line("bca", "cat-health", -85_000)), "Indomaret"))
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.TRANSFER, today.minusDays(1), listOf(line("bca", null, -500_000), line("wallet-main", null, 500_000)), "Tarik tunai"))
+        l.save(id.famos.app.core.data.TxDraft(id.famos.app.core.domain.TxType.EXPENSE, today.minusDays(1), listOf(line("wallet-main", "cat-transport", -25_000)), "Ojek"))
     }
 
     private fun tour(prefix: String) {
-        rule.onNodeWithText("Beranda").performClick(); rule.waitForText("perlu aksi"); shot("${prefix}01-beranda")
-        rule.onNodeWithText("Pengeluaran ›").performClick(); rule.waitForText("PER KATEGORI"); shot("${prefix}01b-pengeluaran")
+        rule.openTab("Beranda"); rule.waitForText("Saldo semua dompet"); shot("${prefix}01-beranda")
+        rule.openTab("Keuangan", "Transaksi"); rule.waitForText("Makan siang"); shot("${prefix}02-keuangan-transaksi")
+        rule.onNodeWithText("Indomaret").performClick(); rule.waitForText("RINCIAN"); shot("${prefix}03-transaksi-detail")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Aset").performClick(); rule.waitForText("Motor Beat"); shot("${prefix}02-aset")
-        rule.onNodeWithText("Motor Beat").performClick(); rule.waitForText("Riwayat servis"); shot("${prefix}03-aset-detail")
+        rule.openTab("Keuangan", "Dompet"); rule.waitForText("Total saldo"); shot("${prefix}04-keuangan-dompet")
+        rule.openTab("Keuangan", "Tagihan"); rule.waitForText("Internet"); shot("${prefix}05-keuangan-tagihan")
+        rule.openTab("Rumah", "Aset"); rule.waitForText("Motor Beat"); shot("${prefix}06-rumah-aset")
+        rule.onNodeWithText("Motor Beat").performClick(); rule.waitForText("Riwayat servis"); shot("${prefix}07-aset-detail")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Tagihan").performClick(); rule.waitForText("Internet"); shot("${prefix}04-tagihan")
-        rule.onNodeWithText("PBB").performClick(); rule.waitForText("Riwayat pembayaran"); shot("${prefix}05-tagihan-detail")
-        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Stok").performClick(); rule.waitForText("Galon"); shot("${prefix}06-stok")
-        rule.onNodeWithText("Atur").performClick(); rule.waitForText("TAMPILAN"); shot("${prefix}07-atur")
+        rule.openTab("Rumah", "Stok"); rule.waitForText("Galon"); shot("${prefix}08-rumah-stok")
+        rule.onNodeWithContentDescription("Catat transaksi").performClick(); rule.waitForText("Transfer"); shot("${prefix}09-catat-cepat")
+        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss))[0]
+            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
+        rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
+        rule.openTab("Atur"); rule.waitForText("TAMPILAN"); shot("${prefix}10-atur")
     }
 
     @Test fun capture() {
@@ -85,12 +104,11 @@ class ScreenshotTour {
         rule.passOnboarding()
         seed()
         tour("light-")
-        rule.onNodeWithText("Beranda").performClick()
-        rule.onNodeWithText("✨ Analisis AI").performClick(); rule.waitForText("Isi API key"); shot("light-08-ai")
+        rule.openTab("Beranda")
+        rule.onNodeWithText("✨ Analisis AI").performClick(); rule.waitForText("Isi API key"); shot("light-11-ai")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Tagihan").performClick(); rule.waitForText("Internet")
-        rule.onNodeWithText("Beranda").performClick(); rule.waitForText("perlu aksi")
-        rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performClick(); rule.waitForText("✓ Tandai lunas"); shot("light-09-form-bayar")
+        rule.waitForText("Saldo semua dompet")
+        rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performScrollTo().performClick(); rule.waitForText("✓ Tandai lunas"); shot("light-12-form-bayar")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         runBlocking { ApplicationProvider.getApplicationContext<android.content.Context>().famosContainer.settings.setThemeMode(ThemeMode.DARK) }
         rule.waitForText("Beranda")

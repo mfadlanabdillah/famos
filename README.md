@@ -5,6 +5,10 @@ stok barang habis pakai (gas, galon, beras). Pengingat pukul 08:00: tagihan dan 
 stok H-3, H-1, dan saat diperkirakan habis (dihitung dari siklus isi ulang). Semua data lokal di HP,
 tanpa server. Tampilan terang, gelap, atau ikut sistem.
 
+**Keuangan:** dompet (bank, e-wallet, tunai) dengan saldo, catat pemasukan/pengeluaran/transfer
+dalam ±5 detik lewat tombol **+**, split satu struk ke beberapa kategori, ringkasan bulanan
+(masuk, keluar, sisa), dan pembayaran tagihan/servis/isi ulang stok otomatis tercatat sebagai pengeluaran.
+
 Opsional: **Sinkron dengan pasangan** (household 2 orang) lewat Firebase — lihat
 [`docs/firebase-setup.md`](docs/firebase-setup.md). Tanpa setup itu app tetap berjalan dalam mode lokal.
 
@@ -15,6 +19,7 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 - Spec MVP: `docs/superpowers/specs/2026-09-27-famos-android-mvp-design.md`
 - Spec stok + design system: `docs/superpowers/specs/2026-09-27-famos-stock-and-design-system-design.md`
 - Spec analisis AI: `docs/superpowers/specs/2026-09-27-famos-ai-analysis-design.md`
+- Spec keuangan (buku kas): `docs/superpowers/specs/2026-10-01-famos-finance-ledger-design.md`
 - Spec poles UI v0.5: `docs/superpowers/specs/2026-09-27-famos-ui-polish-design.md`
 - Spec sinkron household: `docs/superpowers/specs/2026-09-27-famos-household-sync-design.md`
 - Plan: `docs/superpowers/plans/`
@@ -22,12 +27,12 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.5.1.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.6.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.5.1.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.6.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 
@@ -85,7 +90,7 @@ keyPassword=...
 
 ```
 app/src/main/java/id/famos/app/
-  core/domain     DueCalculator, StockCalculator, Validation, RefType
+  core/domain     DueCalculator, StockCalculator, LedgerRules, Keypad, Validation, RefType
   core/db         Room entities, DAO, database (schema: app/schemas)
   core/data       Repository aset, tagihan, riwayat
   core/reminder   ReminderSource, ReminderPlanner, ReminderRunner, alarm, notifikasi, receiver
@@ -97,7 +102,7 @@ app/src/main/java/id/famos/app/
   core/ai         Klien OpenAI-compatible (streaming), snapshot data, prompt, key terenkripsi, repository
   core/ui/theme   Design system: token warna terang/gelap, FamosColors, tipografi, spacing, radius
   core/ui/components  HeroCard, StatusCard, CategoryChip, UsageBar, tombol, GradientFab
-  feature/*       Layar Compose: dashboard, asset, bill, stock, ai, account, record, settings, onboarding
+  feature/*       Layar Compose: dashboard, asset, bill, stock, finance, ai, account, record, settings, onboarding
 ```
 
 Modul baru (mis. daftar belanja): tambah package `feature/<nama>`, entity + DAO + `Migration` baru, dan
@@ -124,4 +129,9 @@ Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.c
 - [ ] Sinkron offline: kedua HP mode pesawat, A ubah nominal, B ubah nama tagihan yang sama; online → keduanya tersimpan.
 - [ ] B tandai lunas → di A riwayat "oleh <nama B>" dan pengingat berhenti setelah sinkron.
 - [ ] Login di HP baru dengan akun yang sama → "Kamu anggota …" → data household terunduh.
+- [ ] Keuangan: + → Keluar → 45000 → Makan → Simpan; saldo dompet berkurang 45.000.
+- [ ] Transfer BCA → Tunai: total saldo tetap, saldo masing-masing berubah.
+- [ ] Tandai lunas tagihan dengan nominal + pilih dompet: muncul di Transaksi sebagai "otomatis"; hapus riwayatnya, transaksinya ikut hilang.
+- [ ] Update dari 0.5.x: pembayaran lama bernominal muncul sebagai transaksi di dompet "Utama".
+- [ ] Sinkron keuangan: **publish ulang `firestore.rules`** (ada koleksi baru `wallets`, `categories`, `transactions`), lalu transaksi dari HP A muncul di HP B.
 - [ ] Analisis AI: dialog persetujuan muncul sekali; insight muncul bertahap; Stop menghentikan; mode pesawat → pesan "Tidak ada koneksi internet".

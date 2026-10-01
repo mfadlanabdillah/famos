@@ -253,7 +253,7 @@ private fun WalletsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit,
     val balances by vm.balances.collectAsStateWithLifecycle()
     val colors = FamosTheme.colors
     var showArchived by remember { mutableStateOf(false) }
-    Scaffold(topBar = header, floatingActionButton = { GradientFab(onAdd, "Tambah dompet") }) { padding ->
+    Scaffold(topBar = header) { padding ->
         val list = balances ?: return@Scaffold
         val active = list.filter { !it.wallet.archived }
         val archived = list.filter { it.wallet.archived }
@@ -268,6 +268,14 @@ private fun WalletsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit,
                 }
             }
             item { WalletGroup(active, onOpen) }
+            item {
+                Text(
+                    "+ Tambah dompet", color = colors.primary, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)
+                        .clip(RoundedCornerShape(Radius.m)).background(colors.surface).clickable(onClick = onAdd)
+                        .padding(Spacing.l),
+                )
+            }
             if (archived.isNotEmpty()) {
                 item {
                     Text(

@@ -78,3 +78,9 @@ Di kedua HP: Atur → **Akun & Household**.
 - Maksimal 2 anggota per household. Undangan berlaku 7 hari, sekali pakai.
 - HP baru / install ulang: cukup Masuk dengan akun yang sama → "Kamu anggota …" → sambungkan.
 - Keluar household tidak menghapus data di HP; salinan lokal tetap ada.
+
+## Update 0.6.0 (Keuangan)
+
+`firestore.rules` menambah koleksi `wallets`, `categories`, dan `transactions`. Publish ulang rules
+(console → Firestore → Rules, atau `npx firebase deploy --only firestore:rules`). Tanpa ini, sinkron
+data keuangan ditolak (`PERMISSION_DENIED`) sementara data lain tetap tersinkron.

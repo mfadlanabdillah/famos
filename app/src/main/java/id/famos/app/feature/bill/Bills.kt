@@ -111,7 +111,7 @@ fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composa
     val today = vm.today()
     Scaffold(
         topBar = topBar,
-        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah tagihan") },
+        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah tagihan", label = "Tagihan") },
     ) { padding ->
         val list = rows
         when {

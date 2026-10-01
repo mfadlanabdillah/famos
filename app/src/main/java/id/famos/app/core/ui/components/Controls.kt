@@ -93,15 +93,27 @@ fun UsageBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
 /** Floating action button with the brand gradient. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GradientFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
+fun GradientFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier, label: String? = null) {
     Box(
         modifier
-            .size(56.dp)
+            .height(56.dp)
+            .let { if (label == null) it.size(56.dp) else it }
             .shadow(6.dp, RoundedCornerShape(Radius.m))
             .clip(RoundedCornerShape(Radius.m))
             .background(FamosTheme.colors.gradient)
             .combinedClickable(onClick = onClick, role = Role.Button)
-            .semantics { this.contentDescription = contentDescription; role = Role.Button },
+            .semantics { this.contentDescription = contentDescription; role = Role.Button }
+            .padding(horizontal = if (label == null) 0.dp else Spacing.l),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Default.Add, contentDescription = null, tint = Color.White) }
+    ) {
+        // A label tells item FABs apart from the centre "+" (new transaction) in the bottom bar.
+        if (label == null) {
+            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+        } else {
+            androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = Spacing.xs))
+            }
+        }
+    }
 }

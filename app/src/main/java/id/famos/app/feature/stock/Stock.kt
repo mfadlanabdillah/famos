@@ -173,7 +173,7 @@ fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
 
     Scaffold(
         topBar = topBar,
-        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah stok") },
+        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah stok", label = "Stok") },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val list = rows
