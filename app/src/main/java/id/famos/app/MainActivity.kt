@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun Intent.toDeepLink(): DeepLink? {
+        if (getStringExtra(EXTRA_OPEN) == OPEN_BUDGET) return DeepLink(null, null, budget = true)
         val type = getStringExtra(EXTRA_REF_TYPE)?.let { runCatching { RefType.valueOf(it) }.getOrNull() } ?: return null
         val id = getStringExtra(EXTRA_REF_ID) ?: return null
         return DeepLink(type, id)
@@ -67,5 +68,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_REF_TYPE = "ref_type"
         const val EXTRA_REF_ID = "ref_id"
+        const val EXTRA_OPEN = "open"
+        const val OPEN_BUDGET = "budget"
     }
 }

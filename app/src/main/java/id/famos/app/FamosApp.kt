@@ -19,6 +19,7 @@ open class FamosApp : Application() {
         // Household membership must be known before the first write so changes are not missed.
         runBlocking { container.sync.load() }
         container.sync.start(container.appScope)
+        container.budgetMonitor.start(container.appScope)
         if (container.firebaseAvailable) SyncWorker.schedule(this)
         container.notifier.ensureChannel()
         ReminderSafetyWorker.enqueue(this)

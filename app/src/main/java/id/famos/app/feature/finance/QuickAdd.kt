@@ -69,12 +69,20 @@ import id.famos.app.core.ui.formatRupiah
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
+import androidx.compose.runtime.snapshotFlow
+import id.famos.app.core.domain.BudgetCalculator
+import id.famos.app.core.domain.BudgetLevel
+import id.famos.app.core.domain.BudgetStatus
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneOffset
 
 data class SplitRow(val categoryId: String?, val amount: String)
@@ -110,6 +118,16 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
     var loaded by mutableStateOf(editId == null)
         private set
 
+    /** Budget statuses for the month of [date], keyed by category. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val budgets: StateFlow<Map<String, BudgetStatus>> = snapshotFlow { YearMonth.from(date) }.distinctUntilChanged()
+        .flatMapLatest { c.budgets.observeMonth(it) }
+        .map { l -> l.associate { it.category.id to it.status } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Expense amounts per category of the transaction being edited; already part of its month's spending. */
+    private var original: Pair<YearMonth, Map<String, Long>>? = null
+
     init {
         viewModelScope.launch {
             byUse = mapOf(
@@ -121,6 +139,10 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
             } else {
                 val tx = c.ledger.transaction(editId) ?: return@launch
                 val lines = c.ledger.lines(editId)
+                if (tx.type == TxType.EXPENSE) {
+                    original = YearMonth.from(tx.date) to lines.filter { it.categoryId != null }
+                        .groupBy { it.categoryId!! }.mapValues { (_, l) -> -l.sumOf { it.amount } }
+                }
                 type = tx.type
                 date = tx.date
                 note = tx.note.orEmpty()
@@ -145,6 +167,16 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
             }
             loaded = true
         }
+    }
+
+    /** Status of the selected category's budget if this transaction is saved as entered; null without a budget. */
+    fun budgetHint(statuses: Map<String, BudgetStatus>): BudgetStatus? {
+        if (type != TxType.EXPENSE || split) return null
+        val id = categoryId ?: return null
+        val current = statuses[id] ?: return null
+        val month = YearMonth.from(date)
+        val already = original?.takeIf { it.first == month }?.second?.get(id) ?: 0L
+        return BudgetCalculator.status(current.limit, (current.spent - already + total).coerceAtLeast(0), month, c.ledger.today())
     }
 
     val kind: CategoryKind get() = if (type == TxType.INCOME) CategoryKind.INCOME else CategoryKind.EXPENSE
@@ -243,6 +275,7 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
     // collectAsState (not ...WithLifecycle): the sheet lives in its own window whose lifecycle may lag.
     val wallets by vm.wallets.collectAsState()
     val categories by vm.categories.collectAsState()
+    val budgets by vm.budgets.collectAsState()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     val colors = FamosTheme.colors
@@ -324,6 +357,14 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Dompet", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
                     if (!vm.linked) TextButton(onClick = vm::toggleSplit) { Text(if (vm.split) "Batal split" else "Split") }
+                }
+                vm.budgetHint(budgets)?.let { hint ->
+                    val name = categories.firstOrNull { it.id == vm.categoryId }?.name.orEmpty()
+                    Text(
+                        if (hint.remaining >= 0) "$name: sisa ${formatRupiah(hint.remaining)}" else "$name: lewat ${formatRupiah(-hint.remaining)}",
+                        color = if (hint.level == BudgetLevel.OK) colors.onSurfaceVariant else budgetColor(hint.copy(ahead = false), colors),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
                 }
                 WalletChips(wallets, vm.walletId, { vm.walletId = it })
             }

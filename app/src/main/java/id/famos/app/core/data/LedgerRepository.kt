@@ -50,6 +50,7 @@ class LedgerRepository(private val db: FamosDatabase, private val clock: Clock, 
     fun observeLines(id: String) = dao.observeLines(id)
     fun pagedRows(month: YearMonth) = dao.pagedRows(month.atDay(1), month.atEndOfMonth())
     fun pagedRowsForWallet(walletId: String) = dao.pagedRowsForWallet(walletId)
+    fun pagedRowsForCategory(categoryId: String, month: YearMonth) = dao.pagedRowsForCategory(categoryId, month.atDay(1), month.atEndOfMonth())
     fun observeDayNets(month: YearMonth) = dao.observeDayNets(month.atDay(1), month.atEndOfMonth())
     fun observeCategoryTotals(month: YearMonth) = dao.observeCategoryTotals(month.atDay(1), month.atEndOfMonth())
 

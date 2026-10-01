@@ -64,7 +64,9 @@ import id.famos.app.feature.bill.BillDetailScreen
 import id.famos.app.feature.bill.BillFormScreen
 import id.famos.app.feature.dashboard.DashboardScreen
 import id.famos.app.feature.finance.CategoriesScreen
+import id.famos.app.feature.finance.CategoryTransactionsScreen
 import id.famos.app.feature.finance.FinanceScreen
+import id.famos.app.feature.finance.FinanceSection
 import id.famos.app.feature.finance.QuickAddSheet
 import id.famos.app.feature.finance.TransactionDetailScreen
 import id.famos.app.feature.finance.WalletDetailScreen
@@ -84,10 +86,12 @@ private val TABS = listOf(
     Tab("settings", "Atur", Icons.Default.Settings),
 )
 
+
 /** Prefix for "create a new transaction" sessions in the quick-add sheet; each opening is a fresh session. */
 private const val NEW_TX = "new:"
 
-data class DeepLink(val refType: RefType, val refId: String)
+/** Where a notification should take the user: an item, or the budget screen. */
+data class DeepLink(val refType: RefType?, val refId: String?, val budget: Boolean = false)
 
 private fun NavHostController.openItem(refType: RefType, refId: String) =
     navigate(
@@ -115,10 +119,16 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     fun AnimatedContentTransitionScope<NavBackStackEntry>.motion() =
         NavMotion.kind(initialState.destination.route, targetState.destination.route, tabRoutes, animations)
     var quickAdd by rememberSaveable { mutableStateOf<String?>(null) }
+    var financeSection by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(deepLink) {
         if (deepLink != null) {
-            nav.openItem(deepLink.refType, deepLink.refId)
+            if (deepLink.budget) {
+                financeSection = FinanceSection.BUDGETS
+                nav.openTab("finance")
+            } else if (deepLink.refType != null && deepLink.refId != null) {
+                nav.openItem(deepLink.refType, deepLink.refId)
+            }
             onDeepLinkHandled()
         }
     }
@@ -175,7 +185,8 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     },
                     onOpenSettings = { nav.openTab("settings") },
                     onOpenAi = { nav.navigate("ai") },
-                    onOpenExpense = { nav.openTab("finance") },
+                    onOpenExpense = { financeSection = FinanceSection.TRANSACTIONS; nav.openTab("finance") },
+                    onOpenBudgets = { financeSection = FinanceSection.BUDGETS; nav.openTab("finance") },
                 )
             }
             composable("home") {
@@ -189,11 +200,14 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             }
             composable("finance") {
                 FinanceScreen(
+                    section = financeSection,
+                    onSection = { financeSection = it },
                     onOpenTransaction = { nav.navigate("tx/$it") },
                     onOpenBill = { nav.navigate("bill/$it") },
                     onAddBill = { nav.navigate("bill-form") },
                     onOpenWallet = { nav.navigate("wallet/$it") },
                     onAddWallet = { nav.navigate("wallet-form") },
+                    onOpenCategoryMonth = { cat, month -> nav.navigate("category-tx/$cat/$month") },
                 )
             }
             composable("ai") {
@@ -211,6 +225,14 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
             composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
             composable("categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
+            composable("category-tx/{categoryId}/{month}") { e ->
+                CategoryTransactionsScreen(
+                    categoryId = e.arguments!!.getString("categoryId")!!,
+                    month = java.time.YearMonth.parse(e.arguments!!.getString("month")!!),
+                    onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate("tx/$it") },
+                )
+            }
             composable("tx/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
                 TransactionDetailScreen(
                     id = e.arguments!!.getString("id")!!,

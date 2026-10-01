@@ -21,10 +21,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,22 +109,32 @@ fun PagingData<id.famos.app.core.db.TransactionRow>.withDayHeaders(): PagingData
         if (b != a) TxListItem.Day(a) else null
     }
 
+/** Keuangan sections; the index is hoisted so Beranda and notifications can open a section. */
+object FinanceSection {
+    const val TRANSACTIONS = 0
+    const val BUDGETS = 1
+    const val BILLS = 2
+    const val WALLETS = 3
+}
+
 @Composable
 fun FinanceScreen(
+    section: Int,
+    onSection: (Int) -> Unit,
     onOpenTransaction: (String) -> Unit,
     onOpenBill: (String) -> Unit,
     onAddBill: () -> Unit,
     onOpenWallet: (String) -> Unit,
     onAddWallet: () -> Unit,
-    initialSection: Int = 0,
+    onOpenCategoryMonth: (String, YearMonth) -> Unit,
 ) {
-    var section by rememberSaveable { mutableIntStateOf(initialSection) }
     val header: @Composable () -> Unit = {
-        id.famos.app.core.ui.components.SectionedTopBar("Keuangan", listOf("Transaksi", "Tagihan", "Dompet"), section) { section = it }
+        id.famos.app.core.ui.components.SectionedTopBar("Keuangan", listOf("Transaksi", "Anggaran", "Tagihan", "Dompet"), section, onSection)
     }
     when (section) {
-        0 -> TransactionsTab(header, onOpenTransaction)
-        1 -> BillListScreen(onOpen = onOpenBill, onAdd = onAddBill, topBar = header)
+        FinanceSection.TRANSACTIONS -> TransactionsTab(header, onOpenTransaction)
+        FinanceSection.BUDGETS -> BudgetsTab(header, onOpenCategoryMonth)
+        FinanceSection.BILLS -> BillListScreen(onOpen = onOpenBill, onAdd = onAddBill, topBar = header)
         else -> WalletsTab(header, onOpenWallet, onAddWallet)
     }
 }

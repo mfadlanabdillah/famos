@@ -85,7 +85,39 @@ class AndroidNotifier(private val context: Context) : Notifier {
         )
     }
 
+    /** Budget threshold notification on its own channel, so it can be muted separately. */
+    fun postBudget(row: id.famos.app.core.data.BudgetRow, threshold: Int, daysLeft: Int) {
+        if (!canPost()) return
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(BUDGET_CHANNEL_ID, "Anggaran", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Peringatan saat anggaran kategori hampir habis atau terlewati"
+            },
+        )
+        val s = row.status
+        val title = if (threshold >= 100) "${row.category.icon} ${row.category.name} lewat anggaran" else "${row.category.icon} ${row.category.name} sudah ${s.percent}%"
+        val text = if (threshold >= 100) {
+            "Lewat ${formatRupiah(-s.remaining)} dari anggaran ${formatRupiah(s.limit)}"
+        } else {
+            "Sisa ${formatRupiah(s.remaining)} untuk $daysLeft hari"
+        }
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_BUDGET)
+        }
+        val pending = PendingIntent.getActivity(context, ("budget-" + row.category.id).hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, BUDGET_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        notify(NotificationManagerCompat.from(context), ("budget-" + row.category.id).hashCode(), notification)
+    }
+
     companion object {
+        const val BUDGET_CHANNEL_ID = "budget"
         const val CHANNEL_ID = "reminders"
         private const val GROUP = "famos_reminders"
         private const val SUMMARY_ID = 0

@@ -1,5 +1,10 @@
 package id.famos.app.feature.dashboard
 
+import id.famos.app.core.data.BudgetRow
+import androidx.compose.ui.text.style.TextOverflow
+import id.famos.app.core.domain.BudgetCalculator
+import id.famos.app.core.domain.BudgetLevel
+import id.famos.app.feature.finance.budgetColor
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -132,6 +137,11 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
         .map { l -> l.filter { !it.wallet.archived }.sumOf { it.balance } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Budgets of the current month that are close to, over, or running ahead of their limit. */
+    val budgetAlerts: StateFlow<List<BudgetRow>> = c.budgets.observeMonth(java.time.YearMonth.now(c.clock))
+        .map { l -> l.filter { BudgetCalculator.needsAttention(it.status) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val sync = c.sync.status
 
     fun refresh() {
@@ -170,11 +180,13 @@ fun DashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenAi: () -> Unit,
     onOpenExpense: () -> Unit = {},
+    onOpenBudgets: () -> Unit = {},
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
     val months by vm.months.collectAsStateWithLifecycle()
     val totalBalance by vm.totalBalance.collectAsStateWithLifecycle()
+    val budgetAlerts by vm.budgetAlerts.collectAsStateWithLifecycle()
     val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -227,6 +239,7 @@ fun DashboardScreen(
                 }
             }
             item { Hero(summary.needsAction, totalBalance, months, onOpenExpense, onOpenAi) }
+            if (budgetAlerts.isNotEmpty()) item(key = "budget-alerts") { BudgetAttentionCard(budgetAlerts, onOpenBudgets) }
             if (summary.categoryCounts.isNotEmpty()) item {
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = Spacing.m, vertical = Spacing.xs),
@@ -385,5 +398,31 @@ private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, o
         }
         Spacer(Modifier.height(Spacing.xs))
         CheckButton("${item.refType.actionLabel()} ${item.title}", { onComplete(item) })
+    }
+}
+
+@Composable
+private fun BudgetAttentionCard(rows: List<BudgetRow>, onOpen: () -> Unit) {
+    val colors = FamosTheme.colors
+    val worst = rows.first().status
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs).clip(RoundedCornerShape(Radius.m))
+            .background(colors.surface).clickable(onClick = onOpen).padding(Spacing.m),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "⚠ ${rows.size} anggaran perlu perhatian", style = MaterialTheme.typography.titleMedium,
+                color = budgetColor(worst, colors), modifier = Modifier.weight(1f),
+            )
+            Text("Lihat ›", style = MaterialTheme.typography.labelLarge, color = colors.primary)
+        }
+        Text(
+            rows.take(3).joinToString(" · ") { r ->
+                if (r.status.level == BudgetLevel.OVER) "${r.category.name} lewat ${formatRupiah(-r.status.remaining)}"
+                else "${r.category.name} ${r.status.percent}%" + (r.status.runOutDay?.let { ", habis ±tgl $it" } ?: "")
+            },
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.xs),
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }

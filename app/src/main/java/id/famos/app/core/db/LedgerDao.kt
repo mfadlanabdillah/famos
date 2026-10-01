@@ -100,6 +100,13 @@ interface LedgerDao {
     )
     fun pagedRowsForWallet(walletId: String): PagingSource<Int, TransactionRow>
 
+    @Query(
+        """SELECT $ROW_COLUMNS FROM transactions t WHERE t.deletedAt IS NULL AND t.date BETWEEN :from AND :to
+           AND t.id IN (SELECT transactionId FROM transaction_lines WHERE categoryId = :categoryId)
+           ORDER BY t.date DESC, t.createdAt DESC""",
+    )
+    fun pagedRowsForCategory(categoryId: String, from: LocalDate, to: LocalDate): PagingSource<Int, TransactionRow>
+
     @Query("SELECT $ROW_COLUMNS FROM transactions t WHERE t.deletedAt IS NULL AND t.date BETWEEN :from AND :to ORDER BY t.date DESC, t.createdAt DESC LIMIT :limit")
     suspend fun rows(from: LocalDate, to: LocalDate, limit: Int): List<TransactionRow>
 
