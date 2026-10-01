@@ -9,8 +9,11 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [AssetEntity::class, BillEntity::class, RecordEntity::class, NotificationLogEntity::class, StockItemEntity::class],
-    version = 3,
+    entities = [
+        AssetEntity::class, BillEntity::class, RecordEntity::class, NotificationLogEntity::class, StockItemEntity::class,
+        WalletEntity::class, CategoryEntity::class, TransactionEntity::class, TransactionLineEntity::class,
+    ],
+    version = 4,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -20,6 +23,7 @@ abstract class FamosDatabase : RoomDatabase() {
     abstract fun recordDao(): RecordDao
     abstract fun notificationLogDao(): NotificationLogDao
     abstract fun stockDao(): StockDao
+    abstract fun ledgerDao(): LedgerDao
 
     companion object {
         const val NAME = "famos.db"
@@ -49,11 +53,53 @@ abstract class FamosDatabase : RoomDatabase() {
             }
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        /** v4: finance ledger (wallets, categories, transactions, lines) + record links, seed and backfill. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `records` ADD COLUMN `transactionId` TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_records_transactionId` ON `records` (`transactionId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `wallets` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, " +
+                        "`icon` TEXT NOT NULL, `openingBalance` INTEGER NOT NULL, `openingDate` TEXT NOT NULL, `archived` INTEGER NOT NULL, " +
+                        "`sortOrder` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, " +
+                        "`updatedBy` TEXT, `updatedByName` TEXT, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`icon` TEXT NOT NULL, `systemKey` TEXT, `hidden` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, `updatedBy` TEXT, " +
+                        "`updatedByName` TEXT, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `transactions` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `date` TEXT NOT NULL, " +
+                        "`note` TEXT, `source` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, `updatedBy` TEXT, `updatedByName` TEXT, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transactions_date` ON `transactions` (`date`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `transaction_lines` (`id` TEXT NOT NULL, `transactionId` TEXT NOT NULL, " +
+                        "`walletId` TEXT NOT NULL, `categoryId` TEXT, `amount` INTEGER NOT NULL, `memo` TEXT, `date` TEXT NOT NULL, " +
+                        "`deletedAt` INTEGER, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_lines_walletId` ON `transaction_lines` (`walletId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_lines_categoryId_date` ON `transaction_lines` (`categoryId`, `date`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_lines_date` ON `transaction_lines` (`date`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_transaction_lines_transactionId` ON `transaction_lines` (`transactionId`)")
+                LedgerSeed.apply(db)
+                LedgerSeed.backfillRecords(db)
+            }
+        }
+
+        /** Seeds the default wallet and categories on a fresh install. */
+        val SEED_CALLBACK = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) = LedgerSeed.apply(db)
+        }
+
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 
         // Add an explicit Migration for every schema version increase.
         // Never use fallbackToDestructiveMigration: it deletes user data.
         fun build(context: Context): FamosDatabase =
-            Room.databaseBuilder(context, FamosDatabase::class.java, NAME).addMigrations(*MIGRATIONS).build()
+            Room.databaseBuilder(context, FamosDatabase::class.java, NAME).addMigrations(*MIGRATIONS).addCallback(SEED_CALLBACK).build()
     }
 }

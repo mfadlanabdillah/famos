@@ -53,7 +53,7 @@ data class BillEntity(
 )
 
 @Serializable
-@Entity(tableName = "records", indices = [Index("refId")])
+@Entity(tableName = "records", indices = [Index("refId"), Index("transactionId")])
 data class RecordEntity(
     @PrimaryKey val id: String = newId(),
     val refType: RefType,
@@ -71,6 +71,7 @@ data class RecordEntity(
     val updatedByName: String? = null,
     @ColumnInfo(defaultValue = "0") val hasPhoto: Boolean = false,
     val photoOwnerName: String? = null,
+    val transactionId: String? = null,
 )
 
 @Serializable

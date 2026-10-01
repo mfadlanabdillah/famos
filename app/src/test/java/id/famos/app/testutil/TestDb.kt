@@ -20,7 +20,7 @@ fun fixedClock(date: LocalDate, hour: Int = 9, minute: Int = 0): Clock =
 fun inMemoryDb(): FamosDatabase = Room.inMemoryDatabaseBuilder(
     ApplicationProvider.getApplicationContext(),
     FamosDatabase::class.java,
-).allowMainThreadQueries().build()
+).allowMainThreadQueries().addCallback(FamosDatabase.SEED_CALLBACK).build()
 
 private val T0: Instant = Instant.parse("2026-01-01T00:00:00Z")
 

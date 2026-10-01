@@ -40,6 +40,30 @@ class MigrationTest {
         db.close()
     }
 
+    @Test fun migrate3To4BackfillsLedger() = runTest {
+        val name = "migration-34.db"
+        helper.createDatabase(name, 3).apply {
+            execSQL("INSERT INTO records (id, refType, refId, periodDueDate, doneAt, amount, hasPhoto, createdAt, updatedAt) VALUES ('paid', 'BILL', 'b1', '2026-08-10', '2026-08-09', 350000, 0, 0, 0)")
+            execSQL("INSERT INTO records (id, refType, refId, periodDueDate, doneAt, amount, hasPhoto, createdAt, updatedAt) VALUES ('svc', 'ASSET', 'a1', '2026-07-01', '2026-07-02', 85000, 0, 0, 0)")
+            execSQL("INSERT INTO records (id, refType, refId, periodDueDate, doneAt, hasPhoto, createdAt, updatedAt) VALUES ('noamount', 'STOCK', 's1', '2026-09-01', '2026-09-01', 0, 0, 0)")
+            execSQL("INSERT INTO records (id, refType, refId, periodDueDate, doneAt, amount, hasPhoto, createdAt, updatedAt, deletedAt) VALUES ('gone', 'BILL', 'b1', '2026-06-10', '2026-06-10', 1000, 0, 0, 0, 5)")
+            close()
+        }
+        helper.runMigrationsAndValidate(name, 4, true, FamosDatabase.MIGRATION_3_4).close()
+        val db = Room.databaseBuilder(ApplicationProvider.getApplicationContext(), FamosDatabase::class.java, name)
+            .addMigrations(*FamosDatabase.MIGRATIONS).allowMainThreadQueries().build()
+        val ledger = db.ledgerDao()
+        assertEquals(setOf("tx-paid", "tx-svc"), ledger.allTransactions().map { it.id }.toSet())
+        assertEquals(-435_000L, ledger.balance("wallet-main", java.time.LocalDate.of(2026, 12, 31)))
+        val byId = db.recordDao().all().associateBy { it.id }
+        assertEquals("tx-paid", byId.getValue("paid").transactionId)
+        assertEquals(null, byId.getValue("noamount").transactionId)
+        assertEquals(null, byId.getValue("gone").transactionId)
+        assertEquals("cat-service", ledger.lines("tx-svc").single().categoryId)
+        assertEquals(12, ledger.allCategories().size)
+        db.close()
+    }
+
     @Test fun migrate1To2KeepsData() = runTest {
         helper.createDatabase(dbName, 1).apply {
             execSQL(
