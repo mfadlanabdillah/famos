@@ -63,7 +63,7 @@ class AiSnapshotBuilder(
         val activeIds = (db.billDao().active().map { it.id } + db.assetDao().active().map { it.id } + db.stockDao().active().map { it.id }).toSet()
         return AiSnapshot(
             today.toString(), billSnaps, assetSnaps, stockSnaps, monthlyTotals(records.filter { it.refId in activeIds }, today),
-            wallets = walletSnaps(today), finance = finance(today),
+            wallets = walletSnaps(today), finance = finance(today), budgets = budgetSnaps(today),
         )
     }
 
@@ -72,6 +72,15 @@ class AiSnapshotBuilder(
     private suspend fun walletSnaps(today: LocalDate): List<WalletSnap> =
         db.ledgerDao().observeBalances(today).first().filter { !it.wallet.archived }
             .map { WalletSnap(it.wallet.name, it.wallet.type.name, it.balance) }
+
+    private suspend fun budgetSnaps(today: LocalDate): List<BudgetSnap> {
+        val repo = id.famos.app.core.data.BudgetRepository(db, clock)
+        val current = java.time.YearMonth.from(today)
+        return (2 downTo 0).flatMap { back ->
+            val m = current.minusMonths(back.toLong())
+            repo.observeMonth(m).first().map { BudgetSnap(m.toString(), it.category.name, it.status.limit, it.status.spent) }
+        }
+    }
 
     private suspend fun finance(today: LocalDate): List<FinanceMonth> {
         val dao = db.ledgerDao()

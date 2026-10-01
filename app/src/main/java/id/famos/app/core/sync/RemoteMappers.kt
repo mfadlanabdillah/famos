@@ -1,6 +1,7 @@
 package id.famos.app.core.sync
 
 import id.famos.app.core.db.AssetEntity
+import id.famos.app.core.db.BudgetLimitEntity
 import id.famos.app.core.db.CategoryEntity
 import id.famos.app.core.db.TransactionEntity
 import id.famos.app.core.db.TransactionLineEntity
@@ -20,7 +21,7 @@ import java.time.LocalDate
 /** Firestore collections under households/{hid}. */
 enum class SyncCollection(val path: String) {
     ASSETS("assets"), BILLS("bills"), STOCK("stock"), RECORDS("records"),
-    WALLETS("wallets"), CATEGORIES("categories"), TRANSACTIONS("transactions"),
+    WALLETS("wallets"), CATEGORIES("categories"), TRANSACTIONS("transactions"), BUDGETS("budget_limits"),
 }
 
 /**
@@ -101,6 +102,17 @@ object RemoteMappers {
             mapOf("id" to l.id, "walletId" to l.walletId, "categoryId" to l.categoryId, "amount" to l.amount, "memo" to l.memo)
         },
     ) + meta(t.createdAt, t.updatedAt, t.deletedAt, t.updatedBy, t.updatedByName)
+
+    fun toRemote(b: BudgetLimitEntity): Map<String, Any?> = mapOf(
+        "categoryId" to b.categoryId, "amount" to b.amount, "fromMonth" to b.fromMonth, "onlyThisMonth" to b.onlyThisMonth,
+    ) + meta(b.createdAt, b.updatedAt, b.deletedAt, b.updatedBy, b.updatedByName)
+
+    fun budget(id: String, m: Map<String, Any?>) = BudgetLimitEntity(
+        id = id, categoryId = m.str("categoryId"), amount = m.long("amount"), fromMonth = m.str("fromMonth"),
+        onlyThisMonth = m["onlyThisMonth"] as? Boolean ?: false,
+        createdAt = m.instant("createdAt"), updatedAt = m.instant("updatedAt"), deletedAt = m.instantOrNull("deletedAt"),
+        updatedBy = m.strOrNull("updatedBy"), updatedByName = m.strOrNull("updatedByName"),
+    )
 
     fun wallet(id: String, m: Map<String, Any?>) = WalletEntity(
         id = id, name = m.str("name"), type = WalletType.valueOf(m.str("type")), icon = m.str("icon"),

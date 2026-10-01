@@ -27,6 +27,7 @@ class BackupManager(
         val data = BackupData(
             db.assetDao().all(), db.billDao().all(), db.recordDao().all(), db.stockDao().all(),
             ledger.allWallets(), ledger.allCategories(), ledger.allTransactions(), ledger.allLines(),
+            db.budgetDao().all(),
         )
         val manifest = BackupManifest(
             schemaVersion = SCHEMA_VERSION,
@@ -79,6 +80,7 @@ class BackupManager(
                     db.ledgerDao().clearTransactions()
                     db.ledgerDao().clearCategories()
                     db.ledgerDao().clearWallets()
+                    db.budgetDao().clear()
                     db.assetDao().insertAll(content.data.assets)
                     db.billDao().insertAll(content.data.bills)
                     db.recordDao().insertAll(content.data.records)
@@ -87,6 +89,7 @@ class BackupManager(
                     db.ledgerDao().insertCategories(content.data.categories)
                     db.ledgerDao().insertTransactions(content.data.transactions)
                     db.ledgerDao().insertLines(content.data.transactionLines)
+                    db.budgetDao().insertAll(content.data.budgetLimits)
                     // Older backups have no ledger: add defaults and turn paid amounts into expenses.
                     val sql = db.openHelper.writableDatabase
                     LedgerSeed.apply(sql)
@@ -144,8 +147,8 @@ class BackupManager(
     }
 
     companion object {
-        /** 2: stock items. 3: finance ledger. Older versions import with defaults for missing fields. */
-        const val SCHEMA_VERSION = 3
+        /** 2: stock items. 3: finance ledger. 4: budgets. Older versions import with defaults for missing fields. */
+        const val SCHEMA_VERSION = 4
         private const val MANIFEST = "manifest.json"
         private const val DATA = "data.json"
         private const val INVALID = "File backup tidak valid"

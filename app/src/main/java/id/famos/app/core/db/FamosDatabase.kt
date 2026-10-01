@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         AssetEntity::class, BillEntity::class, RecordEntity::class, NotificationLogEntity::class, StockItemEntity::class,
         WalletEntity::class, CategoryEntity::class, TransactionEntity::class, TransactionLineEntity::class,
+        BudgetLimitEntity::class, BudgetAlertEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -24,6 +25,7 @@ abstract class FamosDatabase : RoomDatabase() {
     abstract fun notificationLogDao(): NotificationLogDao
     abstract fun stockDao(): StockDao
     abstract fun ledgerDao(): LedgerDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         const val NAME = "famos.db"
@@ -90,12 +92,28 @@ abstract class FamosDatabase : RoomDatabase() {
             }
         }
 
+        /** v5: budget versions (synced) and device-local alert marks. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_limits` (`id` TEXT NOT NULL, `categoryId` TEXT NOT NULL, `amount` INTEGER NOT NULL, " +
+                        "`fromMonth` TEXT NOT NULL, `onlyThisMonth` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                        "`deletedAt` INTEGER, `updatedBy` TEXT, `updatedByName` TEXT, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_budget_limits_categoryId_fromMonth` ON `budget_limits` (`categoryId`, `fromMonth`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `budget_alerts` (`month` TEXT NOT NULL, `categoryId` TEXT NOT NULL, " +
+                        "`threshold` INTEGER NOT NULL, PRIMARY KEY(`month`, `categoryId`, `threshold`))",
+                )
+            }
+        }
+
         /** Seeds the default wallet and categories on a fresh install. */
         val SEED_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) = LedgerSeed.apply(db)
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         // Add an explicit Migration for every schema version increase.
         // Never use fallbackToDestructiveMigration: it deletes user data.

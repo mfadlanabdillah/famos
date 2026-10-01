@@ -60,6 +60,7 @@ class BackupManagerTest {
         bills.save(deleted)
         bills.softDelete(deleted.id)
         StockRepository(source, clock).create(stockItem())
+        id.famos.app.core.data.BudgetRepository(source, clock).setLimit("cat-food", java.time.YearMonth.of(2026, 5), 2_000_000, false)
         return ByteArrayOutputStream().also { manager(source).export(it) }.toByteArray()
     }
 
@@ -82,6 +83,8 @@ class BackupManagerTest {
         assertEquals(source.ledgerDao().allTransactions().toSet(), target.ledgerDao().allTransactions().toSet())
         assertEquals(source.ledgerDao().allLines().toSet(), target.ledgerDao().allLines().toSet())
         assertEquals(source.ledgerDao().allWallets().toSet(), target.ledgerDao().allWallets().toSet())
+        assertEquals(source.budgetDao().all().toSet(), target.budgetDao().all().toSet())
+        assertEquals(1, target.budgetDao().all().size)
         assertArrayEquals(byteArrayOf(1, 2, 3, 4), File(photos.dir, "p1.jpg").readBytes())
     }
 

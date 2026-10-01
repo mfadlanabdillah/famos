@@ -92,6 +92,10 @@ class SyncManager(
             val s = c.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertCategory(it) }
             pushFull(SyncCollection.CATEGORIES, s.id, RemoteMappers.toRemote(s))
         }
+        db.budgetDao().all().forEach { b ->
+            val s = b.copy(updatedBy = who.uid, updatedByName = who.name).also { db.budgetDao().upsert(it) }
+            pushFull(SyncCollection.BUDGETS, s.id, RemoteMappers.toRemote(s))
+        }
         val linesByTx = ledger.allLines().groupBy { it.transactionId }
         ledger.allTransactions().forEach { t ->
             val s = t.copy(updatedBy = who.uid, updatedByName = who.name).also { ledger.upsertTransaction(it) }
@@ -175,6 +179,10 @@ class SyncManager(
                             val incoming = RemoteMappers.stock(doc.id, doc.data)
                             if (db.stockDao().get(doc.id) != incoming) db.stockDao().upsert(incoming)
                             touchedStock += doc.id
+                        }
+                        SyncCollection.BUDGETS -> {
+                            val incoming = RemoteMappers.budget(doc.id, doc.data)
+                            if (db.budgetDao().get(doc.id) != incoming) db.budgetDao().upsert(incoming)
                         }
                         SyncCollection.WALLETS -> {
                             val incoming = RemoteMappers.wallet(doc.id, doc.data)

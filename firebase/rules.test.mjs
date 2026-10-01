@@ -40,6 +40,9 @@ describe('household data', () => {
     await assertSucceeds(getDoc(doc(alice, 'households/h1')));
     await assertSucceeds(getDoc(doc(alice, 'households/h1/bills/b1')));
     await assertSucceeds(setDoc(doc(alice, 'households/h1/stock/s1'), { name: 'Gas' }));
+    await assertSucceeds(setDoc(doc(alice, 'households/h1/transactions/t1'), { type: 'EXPENSE', lines: [] }));
+    await assertSucceeds(setDoc(doc(alice, 'households/h1/budget_limits/b1'), { categoryId: 'cat-food', amount: 2000000 }));
+    await assertFails(setDoc(doc(user('eve'), 'households/h1/budget_limits/b2'), { amount: 1 }));
   });
 
   test('outsider cannot read or write', async () => {

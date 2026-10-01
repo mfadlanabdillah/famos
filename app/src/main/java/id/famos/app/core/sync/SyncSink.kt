@@ -1,6 +1,7 @@
 package id.famos.app.core.sync
 
 import id.famos.app.core.db.AssetEntity
+import id.famos.app.core.db.BudgetLimitEntity
 import id.famos.app.core.db.CategoryEntity
 import id.famos.app.core.db.TransactionEntity
 import id.famos.app.core.db.TransactionLineEntity
@@ -86,6 +87,15 @@ class SyncedWrites(private val db: FamosDatabase, private val sink: SyncSink) {
         dao.deleteLines(saved.id)
         dao.insertLines(savedLines)
         sink.push(SyncCollection.TRANSACTIONS, saved.id, old, RemoteMappers.toRemote(saved, savedLines))
+        return saved
+    }
+
+    suspend fun budget(e: BudgetLimitEntity): BudgetLimitEntity {
+        val dao = db.budgetDao()
+        val old = dao.get(e.id)
+        val saved = stamp(e) { who -> e.copy(updatedBy = who.uid, updatedByName = who.name) }
+        dao.upsert(saved)
+        sink.push(SyncCollection.BUDGETS, saved.id, old?.let(RemoteMappers::toRemote), RemoteMappers.toRemote(saved))
         return saved
     }
 

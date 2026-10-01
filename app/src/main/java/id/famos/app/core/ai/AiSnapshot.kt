@@ -12,7 +12,12 @@ data class AiSnapshot(
     val monthlyTotals: List<MonthTotal>,
     val wallets: List<WalletSnap> = emptyList(),
     val finance: List<FinanceMonth> = emptyList(),
+    val budgets: List<BudgetSnap> = emptyList(),
 )
+
+/** Budget versus actual spend for one category and month (current and two previous months). */
+@Serializable
+data class BudgetSnap(val month: String, val category: String, val limit: Long, val spent: Long)
 
 @Serializable
 data class WalletSnap(val name: String, val type: String, val balance: Long)

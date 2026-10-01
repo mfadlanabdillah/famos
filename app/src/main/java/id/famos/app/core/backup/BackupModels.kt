@@ -5,6 +5,7 @@ import id.famos.app.core.db.BillEntity
 import id.famos.app.core.db.RecordEntity
 import id.famos.app.core.db.StockItemEntity
 import id.famos.app.core.db.CategoryEntity
+import id.famos.app.core.db.BudgetLimitEntity
 import id.famos.app.core.db.TransactionEntity
 import id.famos.app.core.db.TransactionLineEntity
 import id.famos.app.core.db.WalletEntity
@@ -43,6 +44,7 @@ data class BackupData(
     val categories: List<CategoryEntity> = emptyList(),
     val transactions: List<TransactionEntity> = emptyList(),
     val transactionLines: List<TransactionLineEntity> = emptyList(),
+    val budgetLimits: List<BudgetLimitEntity> = emptyList(),
 )
 
 private object LocalDateSerializer : KSerializer<LocalDate> {
