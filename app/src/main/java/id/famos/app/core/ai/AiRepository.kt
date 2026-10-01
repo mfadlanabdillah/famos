@@ -65,6 +65,19 @@ class AiRepository(
         write(insightFile, Json.encodeToString(Insight.serializer(), saved))
     }
 
+    /** Streams the accumulated answer to a one-off request; nothing is stored here. */
+    fun stream(system: String, user: String): Flow<String> = flow {
+        val (key, cfg) = ready()
+        val text = StringBuilder()
+        client.chatStream(cfg.baseUrl, key, cfg.model, listOf(AiMessage("system", system), AiMessage("user", user))).collect {
+            text.append(it)
+            emit(text.toString())
+        }
+        if (text.isBlank()) throw AiException(EMPTY_ANSWER)
+    }
+
+    suspend fun currentModel(): String = config().model
+
     /** Streams the accumulated answer; the question and answer (or the partial answer) are kept in history. */
     fun ask(question: String): Flow<String> = flow {
         val (key, cfg) = ready()

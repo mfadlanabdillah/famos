@@ -113,5 +113,7 @@ class AppContainer(val context: Context) {
         )
     }
 
+    val monthAdvisor by lazy { id.famos.app.core.ai.MonthAdvisor(ai, reports, clock) }
+
     val alarmScheduler by lazy { DailyAlarmScheduler(context, settings, clock) }
 }

@@ -29,5 +29,25 @@ object AiPrompts {
         Lewati bagian yang datanya kosong dengan satu kalimat penjelasan.
     """.trimIndent()
 
+    val MONTH_REQUEST = """
+        Data di atas adalah laporan satu bulan untuk obrolan bulanan pasangan suami-istri.
+        spent, lastMonth, avg3 (rata-rata 3 bulan sebelumnya), budget (anggaran bulan ini), dan nextBudget
+        (anggaran bulan depan) adalah pengeluaran per kategori dalam Rupiah. changes berisi id kategori yang
+        berubah mencolok. notesAchieved/notesTotal adalah keputusan bulan lalu yang tercapai.
+        Tulis dengan bagian berikut, masing-masing singkat (maksimal 3 kalimat atau 4 poin):
+        ## Ringkasan
+        ## Yang perlu diperhatikan
+        ## Saran
+        Bagian Saran berisi 2 sampai 4 poin konkret untuk bulan depan.
+        Setelah itu, tulis tepat satu blok ```json berisi usulan anggaran bulan depan, maksimal 3, hanya untuk
+        kategori pengeluaran dengan id dari data, contoh:
+        ```json
+        {"actions":[{"categoryId":"cat-food","amount":1500000,"reason":"rata-rata 3 bulan Rp1.450.000"}]}
+        ```
+        Jika tidak ada usulan, tulis {"actions":[]}. Jangan tulis apa pun setelah blok json.
+    """.trimIndent()
+
+    fun monthMessage(payloadJson: String) = "Laporan bulanan (JSON):\n$payloadJson\n\n$MONTH_REQUEST"
+
     fun dataMessage(snapshotJson: String) = "Data rumah tangga (JSON):\n$snapshotJson"
 }
