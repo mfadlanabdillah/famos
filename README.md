@@ -19,8 +19,8 @@ cek catatan bulan lalu (✓/✗), kategori yang berubah dibanding rata-rata 3 bu
 penyumbang terbesar), status anggaran, saran AI opsional dengan tombol "Terapkan" untuk anggaran bulan
 depan, catatan keputusan bersama, dan tanda "Sudah dibahas". Tanggal 1 ada notifikasi dan kartu di Beranda.
 
-**Impor notifikasi (0.10.0):** FamOS bisa membaca notifikasi pembayaran dari BRImo, GoPay, Livin', DANA, OVO,
-ShopeePay, dan Jenius (hanya yang kamu aktifkan di Atur → Impor notifikasi). Hasilnya masuk daftar
+**Impor notifikasi (0.10.0, diperluas di 0.10.1):** FamOS bisa membaca notifikasi pembayaran dari BRImo, GoPay, Livin', DANA, OVO,
+ShopeePay, Jenius (SMBC), BCA mobile, myBCA, Bank Jago, SeaBank, OCTO, UOB TMRW, BNI Mobile, Flip, dan LinkAja (hanya yang kamu aktifkan di Atur → Impor notifikasi). Hasilnya masuk daftar
 **Menunggu konfirmasi** (kartu di Beranda dan Keuangan, lencana di tab); kamu cek, pilih kategori, lalu Simpan.
 Dua notifikasi berlawanan dengan nominal sama (misalnya top-up GoPay dari BRI) dipasangkan jadi satu Transfer.
 Semua diproses di HP, tidak ada teks notifikasi yang dikirim ke server atau AI. Catatan: notifikasi yang
@@ -48,12 +48,12 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.10.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.10.1.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.10.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.10.1.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 

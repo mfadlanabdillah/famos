@@ -15,8 +15,8 @@ android {
         applicationId = "id.famos.app"
         minSdk = 28
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.10.0"
+        versionCode = 17
+        versionName = "0.10.1"
     }
 
     val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->

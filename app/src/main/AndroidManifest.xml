@@ -17,6 +17,15 @@
         <package android:name="ovo.id" />
         <package android:name="com.shopee.id" />
         <package android:name="com.btpn.dc" />
+        <package android:name="com.bca" />
+        <package android:name="com.bca.mybca.omni.android" />
+        <package android:name="com.jago.digitalBanking" />
+        <package android:name="id.co.bankbkemobile.digitalbank" />
+        <package android:name="id.co.cimbniaga.mobile.android" />
+        <package android:name="com.uob.id.digitalbank" />
+        <package android:name="src.com.bni" />
+        <package android:name="id.flip" />
+        <package android:name="com.telkom.mwallet" />
     </queries>
 
     <application
