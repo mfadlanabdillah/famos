@@ -26,6 +26,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -69,6 +70,7 @@ import id.famos.app.feature.finance.FinanceScreen
 import id.famos.app.feature.finance.FinanceSection
 import id.famos.app.feature.report.ReportScreen
 import id.famos.app.feature.finance.QuickAddSheet
+import id.famos.app.feature.importing.ImportReviewScreen
 import id.famos.app.feature.finance.TransactionDetailScreen
 import id.famos.app.feature.finance.WalletDetailScreen
 import id.famos.app.feature.finance.WalletFormScreen
@@ -90,6 +92,7 @@ private val TABS = listOf(
 
 /** Prefix for "create a new transaction" sessions in the quick-add sheet; each opening is a fresh session. */
 private const val NEW_TX = "new:"
+private const val IMPORT_TX = "import:"
 
 /** Where a notification should take the user: an item, or the budget screen. */
 data class DeepLink(val refType: RefType?, val refId: String?, val budget: Boolean = false, val reportMonth: String? = null)
@@ -119,6 +122,8 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     val tabRoutes = remember { TABS.map { it.route }.toSet() }
     fun AnimatedContentTransitionScope<NavBackStackEntry>.motion() =
         NavMotion.kind(initialState.destination.route, targetState.destination.route, tabRoutes, animations)
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    val pendingImports by remember { appContext.famosContainer.imports.observePendingCount() }.collectAsState(0)
     var quickAdd by rememberSaveable { mutableStateOf<String?>(null) }
     var financeSection by rememberSaveable { mutableIntStateOf(0) }
 
@@ -150,7 +155,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         indicatorColor = FamosTheme.colors.primary,
                     )
                     TABS.take(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
                     }
                     NavigationBarItem(
                         selected = false,
@@ -164,7 +169,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         colors = itemColors,
                     )
                     TABS.drop(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
                     }
                 } }
             }
@@ -191,6 +196,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     onOpenExpense = { financeSection = FinanceSection.TRANSACTIONS; nav.openTab("finance") },
                     onOpenBudgets = { financeSection = FinanceSection.BUDGETS; nav.openTab("finance") },
                     onOpenReport = { nav.navigate("report/$it") },
+                    onOpenImport = { nav.navigate("import/review") },
                 )
             }
             composable("home") {
@@ -213,6 +219,7 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     onAddWallet = { nav.navigate("wallet-form") },
                     onOpenCategoryMonth = { cat, month -> nav.navigate("category-month/$cat/$month") },
                     onOpenReport = { nav.navigate("report/$it") },
+                    onOpenImport = { nav.navigate("import/review") },
                 )
             }
             composable("ai") {
@@ -224,12 +231,16 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                     onJoin = { nav.navigate("join") },
                     onInvite = { nav.navigate("invite") },
                     onCategories = { nav.navigate("categories") },
+                    onImport = { nav.navigate("import/settings") },
                 )
             }
             composable("signin") { SignInScreen(onDone = { nav.popBackStack() }) }
             composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
             composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
             composable("categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
+            composable("import/review") {
+                ImportReviewScreen(onBack = { nav.popBackStack() }, onOpenRow = { quickAdd = IMPORT_TX + it })
+            }
             composable("report/{month}") { e ->
                 ReportScreen(
                     month = java.time.YearMonth.parse(e.arguments!!.getString("month")!!),
@@ -304,10 +315,23 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
     quickAdd?.let { target ->
         QuickAddSheet(
             session = target,
-            editId = target.takeIf { !it.startsWith(NEW_TX) },
+            editId = target.takeIf { !it.startsWith(NEW_TX) && !it.startsWith(IMPORT_TX) },
+            importId = target.takeIf { it.startsWith(IMPORT_TX) }?.removePrefix(IMPORT_TX),
             // Only close this session: a slow save must not close a sheet opened after it.
             onDismiss = { if (quickAdd == target) quickAdd = null },
             onSaved = { if (quickAdd == target) quickAdd = null },
         )
+    }
+}
+
+/** Tab icon, with a count badge when notification imports wait for review. */
+@Composable
+private fun TabIcon(tab: Tab, badge: Int) {
+    if (badge > 0) {
+        androidx.compose.material3.BadgedBox(badge = { androidx.compose.material3.Badge { androidx.compose.material3.Text("$badge") } }) {
+            Icon(tab.icon, contentDescription = null)
+        }
+    } else {
+        Icon(tab.icon, contentDescription = null)
     }
 }

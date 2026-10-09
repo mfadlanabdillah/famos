@@ -138,7 +138,7 @@ class SettingsViewModel(val c: AppContainer) : ViewModel() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite: () -> Unit = {}, onCategories: () -> Unit = {}) {
+fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite: () -> Unit = {}, onCategories: () -> Unit = {}, onImport: () -> Unit = {}) {
     val vm = famosViewModel { SettingsViewModel(it) }
     val s by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -179,7 +179,8 @@ fun SettingsScreen(onSignIn: () -> Unit = {}, onJoin: () -> Unit = {}, onInvite:
             )
 
             SettingsGroup("KEUANGAN") {
-                SettingsRow("🏷️", "Kategori", "Tambah, ubah, sembunyikan, urutkan", divider = false, onClick = onCategories)
+                SettingsRow("🏷️", "Kategori", "Tambah, ubah, sembunyikan, urutkan", onClick = onCategories)
+                SettingsRow("📥", "Impor notifikasi", "Baca notifikasi bank dan e-wallet, tinjau dulu", divider = false, onClick = onImport)
             }
 
             AiSettingsSection()

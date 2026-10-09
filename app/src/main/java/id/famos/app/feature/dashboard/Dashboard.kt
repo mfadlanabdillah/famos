@@ -145,6 +145,8 @@ class DashboardViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Last month's report is waiting to be discussed. */
     val lastMonth: java.time.YearMonth = java.time.YearMonth.now(c.clock).minusMonths(1)
+    val importPending: StateFlow<Int> = c.imports.observePendingCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
     val reportPending: StateFlow<Boolean> = c.reports.observeUndiscussed(lastMonth)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
@@ -188,6 +190,7 @@ fun DashboardScreen(
     onOpenExpense: () -> Unit = {},
     onOpenBudgets: () -> Unit = {},
     onOpenReport: (java.time.YearMonth) -> Unit = {},
+    onOpenImport: () -> Unit = {},
 ) {
     val vm = famosViewModel { DashboardViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -195,6 +198,7 @@ fun DashboardScreen(
     val totalBalance by vm.totalBalance.collectAsStateWithLifecycle()
     val budgetAlerts by vm.budgetAlerts.collectAsStateWithLifecycle()
     val reportPending by vm.reportPending.collectAsStateWithLifecycle()
+    val importPending by vm.importPending.collectAsStateWithLifecycle()
     val syncStatus by vm.sync.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
@@ -247,6 +251,7 @@ fun DashboardScreen(
                 }
             }
             item { Hero(summary.needsAction, totalBalance, months, onOpenExpense, onOpenAi) }
+            if (importPending > 0) item(key = "import-pending") { id.famos.app.feature.importing.ImportPendingCard(importPending, onOpenImport) }
             if (reportPending) item(key = "report") { ReportReadyCard(vm.lastMonth) { onOpenReport(vm.lastMonth) } }
             if (budgetAlerts.isNotEmpty()) item(key = "budget-alerts") { BudgetAttentionCard(budgetAlerts, onOpenBudgets) }
             if (summary.categoryCounts.isNotEmpty()) item {

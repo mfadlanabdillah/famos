@@ -95,6 +95,7 @@ class TransactionsViewModel(private val c: AppContainer) : ViewModel() {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val dayNets: StateFlow<Map<LocalDate, Long>> = month.flatMapLatest { m -> c.ledger.observeDayNets(m).map { l -> l.associate { it.date to it.net } } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    val importPending: StateFlow<Int> = c.imports.observePendingCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
     val items: Flow<PagingData<TxListItem>> = month.flatMapLatest { m ->
         Pager(PagingConfig(pageSize = 40, enablePlaceholders = false)) { c.ledger.pagedRows(m) }.flow
     }.map { it.withDayHeaders() }.cachedIn(viewModelScope)
@@ -130,12 +131,13 @@ fun FinanceScreen(
     onAddWallet: () -> Unit,
     onOpenCategoryMonth: (String, YearMonth) -> Unit,
     onOpenReport: (YearMonth) -> Unit,
+    onOpenImport: () -> Unit = {},
 ) {
     val header: @Composable () -> Unit = {
         id.famos.app.core.ui.components.SectionedTopBar("Keuangan", listOf("Transaksi", "Anggaran", "Tagihan", "Dompet"), section, onSection)
     }
     when (section) {
-        FinanceSection.TRANSACTIONS -> TransactionsTab(header, onOpenTransaction, onOpenReport)
+        FinanceSection.TRANSACTIONS -> TransactionsTab(header, onOpenTransaction, onOpenReport, onOpenImport)
         FinanceSection.BUDGETS -> BudgetsTab(header, onOpenCategoryMonth)
         FinanceSection.BILLS -> BillListScreen(onOpen = onOpenBill, onAdd = onAddBill, topBar = header)
         else -> WalletsTab(header, onOpenWallet, onAddWallet)
@@ -143,7 +145,7 @@ fun FinanceScreen(
 }
 
 @Composable
-private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit, onOpenReport: (YearMonth) -> Unit) {
+private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit, onOpenReport: (YearMonth) -> Unit, onOpenImport: () -> Unit) {
     val vm = famosViewModel { TransactionsViewModel(it) }
     val lookup = famosViewModel { LedgerLookupViewModel(it) }
     val month by vm.month.collectAsStateWithLifecycle()
@@ -152,9 +154,11 @@ private fun TransactionsTab(header: @Composable () -> Unit, onOpen: (String) -> 
     val categories by lookup.categories.collectAsStateWithLifecycle()
     val wallets by lookup.wallets.collectAsStateWithLifecycle()
     val items = vm.items.collectAsLazyPagingItems()
+    val importPending by vm.importPending.collectAsStateWithLifecycle()
 
     Scaffold(topBar = header) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = Spacing.xl)) {
+            if (importPending > 0) item(key = "import-pending") { id.famos.app.feature.importing.ImportPendingCard(importPending, onOpenImport) }
             item { MonthCard(month, summary, onPrev = { vm.shift(-1) }, onNext = { vm.shift(1) }, onReport = { onOpenReport(month) }) }
             if (items.itemCount == 0 && items.loadState.refresh !is androidx.paging.LoadState.Loading) {
                 item {

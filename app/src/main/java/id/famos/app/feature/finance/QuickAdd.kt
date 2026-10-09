@@ -51,12 +51,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import id.famos.app.core.data.ImportRow
 import id.famos.app.core.data.LedgerException
 import id.famos.app.core.data.TxDraft
 import id.famos.app.core.db.CategoryEntity
 import id.famos.app.core.db.WalletEntity
 import id.famos.app.core.di.AppContainer
 import id.famos.app.core.domain.CategoryKind
+import id.famos.app.core.domain.Direction
 import id.famos.app.core.domain.Keypad
 import id.famos.app.core.domain.LineDraft
 import id.famos.app.core.domain.TxSource
@@ -90,7 +92,10 @@ import java.time.ZoneOffset
 data class SplitRow(val categoryId: String?, val amount: String)
 
 /** State of the quick-add sheet. [editId] null creates a new transaction. */
-class QuickAddViewModel(private val c: AppContainer, private val editId: String?) : ViewModel() {
+class QuickAddViewModel(private val c: AppContainer, private val editId: String?, private val importId: String? = null) : ViewModel() {
+    /** The review-queue row this sheet was opened from; saving marks its notifications as saved. */
+    private var importRow: ImportRow? = null
+
     val wallets: StateFlow<List<WalletEntity>> = c.ledger.observeActiveWallets().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val categories: StateFlow<List<CategoryEntity>> = c.ledger.observeCategories().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -117,7 +122,7 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
         private set
     var saving by mutableStateOf(false)
         private set
-    var loaded by mutableStateOf(editId == null)
+    var loaded by mutableStateOf(editId == null && importId == null)
         private set
 
     /** Budget statuses for the month of [date], keyed by category. */
@@ -136,7 +141,25 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
                 CategoryKind.EXPENSE to c.ledger.categoryIdsByUse(CategoryKind.EXPENSE),
                 CategoryKind.INCOME to c.ledger.categoryIdsByUse(CategoryKind.INCOME),
             )
-            if (editId == null) {
+            if (importId != null) {
+                val row = c.imports.row(importId)
+                importRow = row
+                if (row != null) {
+                    type = when {
+                        row.isTransfer -> TxType.TRANSFER
+                        row.direction == Direction.IN -> TxType.INCOME
+                        else -> TxType.EXPENSE
+                    }
+                    amount = row.amount.toString()
+                    note = row.counterparty.orEmpty()
+                    date = row.postedAt.atZone(c.clock.zone).toLocalDate()
+                    walletId = row.walletId ?: c.ledger.lastUsedWalletId()
+                    toWalletId = row.toWalletId
+                    categoryId = row.categoryId
+                } else {
+                    walletId = c.ledger.lastUsedWalletId()
+                }
+            } else if (editId == null) {
                 walletId = c.ledger.lastUsedWalletId()
             } else {
                 val tx = c.ledger.transaction(editId) ?: return@launch
@@ -240,6 +263,7 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
     val remaining: Long get() = total - rows.sumOf { Keypad.value(it.amount) }
 
     fun save(onDone: (String) -> Unit) {
+        if (saving) return
         val wallet = walletId ?: run { error = "Pilih dompet"; return }
         if (total <= 0) { error = "Isi nominal"; return }
         val sign = if (type == TxType.INCOME) 1 else -1
@@ -257,7 +281,8 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
         saving = true
         viewModelScope.launch {
             try {
-                val id = c.ledger.save(TxDraft(type, date, lines, note, id = editId))
+                val id = c.ledger.save(TxDraft(type, date, lines, note, if (importRow != null) TxSource.IMPORT else TxSource.MANUAL, editId))
+                importRow?.let { c.imports.markSaved(it.ids, id) }
                 onDone(id)
             } catch (e: LedgerException) {
                 error = e.message
@@ -273,8 +298,8 @@ private val KEYS = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", Keypad.TH
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSaved: (String) -> Unit) {
-    val vm = famosViewModel(key = "quick-add-$session") { QuickAddViewModel(it, editId) }
+fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSaved: (String) -> Unit, importId: String? = null) {
+    val vm = famosViewModel(key = "quick-add-$session") { QuickAddViewModel(it, editId, importId) }
     // collectAsState (not ...WithLifecycle): the sheet lives in its own window whose lifecycle may lag.
     val wallets by vm.wallets.collectAsState()
     val categories by vm.categories.collectAsState()
