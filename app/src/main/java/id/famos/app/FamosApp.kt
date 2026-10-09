@@ -21,9 +21,11 @@ open class FamosApp : Application() {
         container.sync.start(container.appScope)
         container.budgetMonitor.start(container.appScope)
         if (container.firebaseAvailable) SyncWorker.schedule(this)
+        container.enabledImportPackages // start collecting now so the listener can filter its first notification
         container.notifier.ensureChannel()
         ReminderSafetyWorker.enqueue(this)
         container.appScope.launch {
+            container.imports.cleanup()
             container.reminderRunner.runIfDue()
             container.alarmScheduler.scheduleNext()
         }

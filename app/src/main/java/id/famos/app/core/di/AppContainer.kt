@@ -42,6 +42,9 @@ import id.famos.app.core.sync.UnavailableRemoteStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.io.File
 import java.time.Clock
 
@@ -58,6 +61,13 @@ class AppContainer(val context: Context) {
     val settings: SettingsStore by lazy { SettingsStore(context.settingsDataStore) }
 
     val importSettings by lazy { id.famos.app.core.settings.ImportSettingsStore(context.importDataStore) }
+
+    /** Packages whose notification text the listener may read; cached so the service never blocks. */
+    val enabledImportPackages: kotlinx.coroutines.flow.StateFlow<Set<String>> by lazy {
+        importSettings.apps
+            .map { all -> all.filterValues { it.enabled }.keys.toSet() }
+            .stateIn(appScope, SharingStarted.Eagerly, emptySet())
+    }
 
     val syncConfig by lazy { SyncConfigStore(context.syncDataStore) }
     /** Firebase is configured only when the app was built with google-services.json. */
