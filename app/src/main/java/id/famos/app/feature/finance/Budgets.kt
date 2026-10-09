@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -268,43 +270,46 @@ fun BudgetEditorSheet(initialCategoryId: String?, month: YearMonth, onDone: () -
     val categories by vm.categories.collectAsState()
     val colors = FamosTheme.colors
     var pickCategory by remember { mutableStateOf(initialCategoryId == null) }
-    ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            val cat = categories.firstOrNull { it.id == vm.categoryId }
-            Text("Anggaran ${monthLabel(month)}", style = MaterialTheme.typography.titleLarge)
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack).clickable { pickCategory = true }.padding(Spacing.m),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(cat?.let { "${it.icon}  ${it.name}" } ?: "Pilih kategori", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text("Ganti ›", color = colors.primary, style = MaterialTheme.typography.labelLarge)
-            }
-            Text(formatRupiah(Keypad.value(vm.amount)), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            vm.suggestion?.let { sug ->
-                Text(
-                    "Rata-rata 3 bulan terakhir ${formatRupiah(sug)} · pakai",
-                    color = colors.primary, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(RoundedCornerShape(Radius.s)).clickable { vm.amount = sug.toString() }.padding(Spacing.s),
-                )
-            }
-            SegmentedControl(listOf(false to "Bulan ini & seterusnya", true to "Hanya bulan ini"), vm.onlyThisMonth, { vm.onlyThisMonth = it })
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                KEYS.chunked(3).forEach { rowKeys ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        rowKeys.forEach { key ->
-                            Box(
-                                Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack).clickable { vm.press(key) }
-                                    .semantics { contentDescription = if (key == Keypad.DELETE) "Hapus angka" else "Tombol $key" },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(if (key == Keypad.DELETE) "⌫" else key, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.onSurface) }
+    // Same as the quick-add sheet: no stretch overscroll that fights the sheet drag.
+    CompositionLocalProvider(LocalOverscrollFactory provides null) {
+        ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                val cat = categories.firstOrNull { it.id == vm.categoryId }
+                Text("Anggaran ${monthLabel(month)}", style = MaterialTheme.typography.titleLarge)
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack).clickable { pickCategory = true }.padding(Spacing.m),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(cat?.let { "${it.icon}  ${it.name}" } ?: "Pilih kategori", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Text("Ganti ›", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                }
+                Text(formatRupiah(Keypad.value(vm.amount)), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                vm.suggestion?.let { sug ->
+                    Text(
+                        "Rata-rata 3 bulan terakhir ${formatRupiah(sug)} · pakai",
+                        color = colors.primary, style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.clip(RoundedCornerShape(Radius.s)).clickable { vm.amount = sug.toString() }.padding(Spacing.s),
+                    )
+                }
+                SegmentedControl(listOf(false to "Bulan ini & seterusnya", true to "Hanya bulan ini"), vm.onlyThisMonth, { vm.onlyThisMonth = it })
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    KEYS.chunked(3).forEach { rowKeys ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowKeys.forEach { key ->
+                                Box(
+                                    Modifier.weight(1f).height(46.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack).clickable { vm.press(key) }
+                                        .semantics { contentDescription = if (key == Keypad.DELETE) "Hapus angka" else "Tombol $key" },
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(if (key == Keypad.DELETE) "⌫" else key, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.onSurface) }
+                            }
                         }
                     }
                 }
-            }
-            vm.error?.let { Text(it, color = colors.statusOverdue, style = MaterialTheme.typography.bodySmall) }
-            PrimaryButton("Simpan anggaran", { vm.save(onDone) }, Modifier.fillMaxWidth())
-            if (vm.current > 0) {
-                TextButton(onClick = { vm.remove(onDone) }, modifier = Modifier.fillMaxWidth()) { Text("Hapus anggaran mulai bulan ini", color = colors.statusOverdue) }
+                vm.error?.let { Text(it, color = colors.statusOverdue, style = MaterialTheme.typography.bodySmall) }
+                PrimaryButton("Simpan anggaran", { vm.save(onDone) }, Modifier.fillMaxWidth())
+                if (vm.current > 0) {
+                    TextButton(onClick = { vm.remove(onDone) }, modifier = Modifier.fillMaxWidth()) { Text("Hapus anggaran mulai bulan ini", color = colors.statusOverdue) }
+                }
             }
         }
     }

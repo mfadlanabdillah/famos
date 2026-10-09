@@ -3,6 +3,7 @@ package id.famos.app.feature.bill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,7 @@ import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
 import id.famos.app.core.ui.DueBadge
 import id.famos.app.core.ui.EmptyState
+import id.famos.app.core.ui.AmountField
 import id.famos.app.core.ui.FormTextField
 import id.famos.app.core.ui.LabeledValue
 import id.famos.app.core.ui.SectionHeader
@@ -288,14 +290,11 @@ fun BillFormScreen(id: String?, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FormTextField(f.name, { vm.update(f.copy(name = it)) }, "Nama (mis. Listrik, IPL, Cicilan motor)", f.errors["name"])
-            FormTextField(
-                f.amount,
-                { vm.update(f.copy(amount = parseAmount(it)?.let(::formatThousands).orEmpty())) },
-                "Nominal (Rp)", f.errors["amount"], numericKeyboard = true,
-            )
+            AmountField(f.amount, { vm.update(f.copy(amount = it)) }, "Nominal (Rp)", f.errors["amount"])
             DateField("Jatuh tempo pertama", f.firstDueDate, { vm.update(f.copy(firstDueDate = it)) })
             Text("Frekuensi", style = MaterialTheme.typography.labelLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(1, 3, 6, 12).forEach { m ->
                     FilterChip(selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) }, label = { Text(intervalLabel(m)) })
                 }

@@ -9,6 +9,13 @@ fun formatRupiah(amount: Long): String {
     return (if (amount < 0) "-Rp" else "Rp") + digits
 }
 
+/** "+Rp1.000" / "−Rp1.000" / "Rp0": the sign replaces words like "Sisa" or "Minus". */
+fun formatSigned(amount: Long): String = when {
+    amount > 0 -> "+" + formatRupiah(amount)
+    amount < 0 -> "−" + formatRupiah(-amount)
+    else -> formatRupiah(0)
+}
+
 fun formatDate(date: LocalDate): String = "${date.dayOfMonth} ${MONTHS[date.monthValue - 1]} ${date.year}"
 
 fun relativeDays(days: Long): String = when {

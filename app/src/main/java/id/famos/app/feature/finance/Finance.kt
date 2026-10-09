@@ -57,6 +57,7 @@ import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatRupiah
+import id.famos.app.core.ui.formatSigned
 import id.famos.app.core.ui.rememberCountUp
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
@@ -235,10 +236,8 @@ private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Un
             Text(monthLabel(month), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Text("›", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
         }
-        Text(
-            (if (s.remainder < 0) "Minus " else "Sisa ") + formatRupiah(kotlin.math.abs(rememberCountUp(s.remainder))),
-            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-        )
+        Text("Sisa bulan ini", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+        Text(formatSigned(rememberCountUp(s.remainder)), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
         Row(Modifier.padding(top = Spacing.xs)) {
             Text("▲ Masuk ${formatRupiah(s.income)}", color = Color.White, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
             Text("▼ Keluar ${formatRupiah(s.expense)}", color = Color.White, style = MaterialTheme.typography.bodySmall)

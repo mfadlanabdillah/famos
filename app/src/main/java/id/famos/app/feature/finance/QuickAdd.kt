@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -30,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -282,109 +284,112 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
     var allCategories by remember { mutableStateOf(false) }
     var datePicker by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = colors.surface) {
-        if (!vm.loaded) return@ModalBottomSheet
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l),
-            verticalArrangement = Arrangement.spacedBy(Spacing.s),
-        ) {
-            if (!vm.linked) {
-                SegmentedControl(
-                    listOf(TxType.EXPENSE to "Keluar", TxType.INCOME to "Masuk", TxType.TRANSFER to "Transfer"),
-                    vm.type, vm::selectType,
-                )
-            } else {
-                Text("Transaksi otomatis dari riwayat tagihan/servis/stok", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
-            Text(
-                formatRupiah(vm.total),
-                fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                color = if (vm.activeRow < 0) colors.onSurface else colors.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().clickable { vm.activeRow = -1 }.semantics { contentDescription = "Nominal ${formatRupiah(vm.total)}" },
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                Pill(if (vm.date == LocalDate.now()) "📅 Hari ini" else "📅 ${formatDate(vm.date)}") { datePicker = true }
-                OutlinedTextField(
-                    vm.note, { vm.note = it }, placeholder = { Text("Catatan (opsional)") }, singleLine = true,
-                    modifier = Modifier.weight(1f), shape = RoundedCornerShape(Radius.s),
-                )
-            }
-
-            if (vm.type == TxType.TRANSFER) {
-                Text("Dari", style = MaterialTheme.typography.labelLarge)
-                WalletChips(wallets, vm.walletId, { vm.walletId = it; if (vm.toWalletId == it) vm.toWalletId = null })
-                Text("Ke", style = MaterialTheme.typography.labelLarge)
-                WalletChips(wallets, vm.toWalletId, { vm.toWalletId = it }, exclude = vm.walletId)
-            } else {
-                val ofKind = categories.filter { it.kind == vm.kind && !it.hidden }
-                val order = vm.byUse[vm.kind].orEmpty()
-                val top = ofKind.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }.take(7)
-                val selectedId = if (vm.split && vm.activeRow >= 0) vm.rows.getOrNull(vm.activeRow)?.categoryId else vm.categoryId
-                val shown = (top + listOfNotNull(ofKind.firstOrNull { it.id == selectedId && it !in top })).distinct()
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    shown.forEach { cat -> CategoryTile(cat.icon, cat.name, cat.id == selectedId) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); vm.pickCategory(cat.id) } }
-                    CategoryTile("⋯", "Semua", false) { allCategories = true }
+    // No stretch overscroll in the sheet: at the top of an expanded sheet it fights the sheet's own drag and loops.
+    CompositionLocalProvider(LocalOverscrollFactory provides null) {
+        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = colors.surface) {
+            if (!vm.loaded) return@ModalBottomSheet
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l),
+                verticalArrangement = Arrangement.spacedBy(Spacing.s),
+            ) {
+                if (!vm.linked) {
+                    SegmentedControl(
+                        listOf(TxType.EXPENSE to "Keluar", TxType.INCOME to "Masuk", TxType.TRANSFER to "Transfer"),
+                        vm.type, vm::selectType,
+                    )
+                } else {
+                    Text("Transaksi otomatis dari riwayat tagihan/servis/stok", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                if (vm.split) {
-                    vm.rows.forEachIndexed { i, row ->
-                        val cat = categories.firstOrNull { it.id == row.categoryId }
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.s))
-                                .border(if (vm.activeRow == i) 2.dp else 1.dp, if (vm.activeRow == i) colors.primary else colors.outline, RoundedCornerShape(Radius.s))
-                                .clickable { vm.activeRow = i }.padding(Spacing.s),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("${cat?.icon ?: "❔"} ${cat?.name ?: "Pilih kategori"}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(formatRupiah(Keypad.value(row.amount)), fontWeight = FontWeight.Bold)
-                            if (vm.rows.size > 2) TextButton(onClick = { vm.removeRow(i) }) { Text("Hapus") }
+                Text(
+                    formatRupiah(vm.total),
+                    fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
+                    color = if (vm.activeRow < 0) colors.onSurface else colors.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().clickable { vm.activeRow = -1 }.semantics { contentDescription = "Nominal ${formatRupiah(vm.total)}" },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
+                    Pill(if (vm.date == LocalDate.now()) "📅 Hari ini" else "📅 ${formatDate(vm.date)}") { datePicker = true }
+                    OutlinedTextField(
+                        vm.note, { vm.note = it }, placeholder = { Text("Catatan (opsional)") }, singleLine = true,
+                        modifier = Modifier.weight(1f), shape = RoundedCornerShape(Radius.s),
+                    )
+                }
+
+                if (vm.type == TxType.TRANSFER) {
+                    Text("Dari", style = MaterialTheme.typography.labelLarge)
+                    WalletChips(wallets, vm.walletId, { vm.walletId = it; if (vm.toWalletId == it) vm.toWalletId = null })
+                    Text("Ke", style = MaterialTheme.typography.labelLarge)
+                    WalletChips(wallets, vm.toWalletId, { vm.toWalletId = it }, exclude = vm.walletId)
+                } else {
+                    val ofKind = categories.filter { it.kind == vm.kind && !it.hidden }
+                    val order = vm.byUse[vm.kind].orEmpty()
+                    val top = ofKind.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }.take(7)
+                    val selectedId = if (vm.split && vm.activeRow >= 0) vm.rows.getOrNull(vm.activeRow)?.categoryId else vm.categoryId
+                    val shown = (top + listOfNotNull(ofKind.firstOrNull { it.id == selectedId && it !in top })).distinct()
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        shown.forEach { cat -> CategoryTile(cat.icon, cat.name, cat.id == selectedId) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); vm.pickCategory(cat.id) } }
+                        CategoryTile("⋯", "Semua", false) { allCategories = true }
+                    }
+                    if (vm.split) {
+                        vm.rows.forEachIndexed { i, row ->
+                            val cat = categories.firstOrNull { it.id == row.categoryId }
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.s))
+                                    .border(if (vm.activeRow == i) 2.dp else 1.dp, if (vm.activeRow == i) colors.primary else colors.outline, RoundedCornerShape(Radius.s))
+                                    .clickable { vm.activeRow = i }.padding(Spacing.s),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("${cat?.icon ?: "❔"} ${cat?.name ?: "Pilih kategori"}", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(formatRupiah(Keypad.value(row.amount)), fontWeight = FontWeight.Bold)
+                                if (vm.rows.size > 2) TextButton(onClick = { vm.removeRow(i) }) { Text("Hapus") }
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            val r = vm.remaining
+                            Text(
+                                when {
+                                    r > 0 -> "Kurang ${formatRupiah(r)}"
+                                    r < 0 -> "Lebih ${formatRupiah(-r)}"
+                                    else -> "Pas ✓"
+                                },
+                                color = if (r == 0L) colors.statusOk else colors.statusOverdue,
+                                style = MaterialTheme.typography.labelLarge,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = vm::addRow) { Text("+ Baris") }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val r = vm.remaining
-                        Text(
-                            when {
-                                r > 0 -> "Kurang ${formatRupiah(r)}"
-                                r < 0 -> "Lebih ${formatRupiah(-r)}"
-                                else -> "Pas ✓"
-                            },
-                            color = if (r == 0L) colors.statusOk else colors.statusOverdue,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = vm::addRow) { Text("+ Baris") }
+                        Text("Dompet", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                        if (!vm.linked) TextButton(onClick = vm::toggleSplit) { Text(if (vm.split) "Batal split" else "Split") }
                     }
+                    vm.budgetHint(budgets)?.let { hint ->
+                        val name = categories.firstOrNull { it.id == vm.categoryId }?.name.orEmpty()
+                        Text(
+                            if (hint.remaining >= 0) "$name: sisa ${formatRupiah(hint.remaining)}" else "$name: lewat ${formatRupiah(-hint.remaining)}",
+                            color = if (hint.level == BudgetLevel.OK) colors.onSurfaceVariant else budgetColor(hint.copy(ahead = false), colors),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                    WalletChips(wallets, vm.walletId, { vm.walletId = it })
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Dompet", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-                    if (!vm.linked) TextButton(onClick = vm::toggleSplit) { Text(if (vm.split) "Batal split" else "Split") }
-                }
-                vm.budgetHint(budgets)?.let { hint ->
-                    val name = categories.firstOrNull { it.id == vm.categoryId }?.name.orEmpty()
-                    Text(
-                        if (hint.remaining >= 0) "$name: sisa ${formatRupiah(hint.remaining)}" else "$name: lewat ${formatRupiah(-hint.remaining)}",
-                        color = if (hint.level == BudgetLevel.OK) colors.onSurfaceVariant else budgetColor(hint.copy(ahead = false), colors),
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                }
-                WalletChips(wallets, vm.walletId, { vm.walletId = it })
-            }
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                KEYS.chunked(3).forEach { rowKeys ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        rowKeys.forEach { key ->
-                            Box(
-                                Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack)
-                                    .clickable { haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap); vm.press(key) }
-                                    .semantics { contentDescription = if (key == Keypad.DELETE) "Hapus angka" else "Tombol $key" },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(if (key == Keypad.DELETE) "⌫" else key, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.onSurface) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    KEYS.chunked(3).forEach { rowKeys ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            rowKeys.forEach { key ->
+                                Box(
+                                    Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack)
+                                        .clickable { haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap); vm.press(key) }
+                                        .semantics { contentDescription = if (key == Keypad.DELETE) "Hapus angka" else "Tombol $key" },
+                                    contentAlignment = Alignment.Center,
+                                ) { Text(if (key == Keypad.DELETE) "⌫" else key, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = colors.onSurface) }
+                            }
                         }
                     }
                 }
+                vm.error?.let { Text(it, color = colors.statusOverdue, style = MaterialTheme.typography.bodySmall) }
+                PrimaryButton("Simpan", { vm.save(onSaved) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
             }
-            vm.error?.let { Text(it, color = colors.statusOverdue, style = MaterialTheme.typography.bodySmall) }
-            PrimaryButton("Simpan", { vm.save(onSaved) }, Modifier.fillMaxWidth(), enabled = !vm.saving)
         }
     }
 

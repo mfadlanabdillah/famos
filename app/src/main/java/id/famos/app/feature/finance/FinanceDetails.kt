@@ -71,6 +71,7 @@ import id.famos.app.core.domain.WalletType
 import id.famos.app.core.ui.ChangedBy
 import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
+import id.famos.app.core.ui.AmountField
 import id.famos.app.core.ui.FormTextField
 import id.famos.app.core.ui.LabeledValue
 import id.famos.app.core.ui.SectionHeader
@@ -279,7 +280,7 @@ fun WalletDetailScreen(id: String, onBack: () -> Unit, onEdit: (String) -> Unit,
             text = {
                 Column {
                     Text("Masukkan saldo yang tertera di bank/e-wallet/dompet. Selisihnya dicatat sebagai penyesuaian (tidak dihitung pemasukan/pengeluaran).", style = MaterialTheme.typography.bodySmall)
-                    FormTextField(text, { text = parseAmount(it)?.let(::formatThousands).orEmpty() }, "Saldo (Rp)", numericKeyboard = true)
+                    AmountField(text, { text = it }, "Saldo (Rp)")
                 }
             },
             confirmButton = {
@@ -372,7 +373,7 @@ fun WalletFormScreen(id: String?, onBack: () -> Unit) {
                 WALLET_ICONS.forEach { ic -> IconChoice(ic, ic == vm.icon) { vm.icon = ic } }
             }
             FormTextField(vm.name, { vm.name = it }, "Nama (mis. BCA, GoPay, Tunai)", vm.error)
-            FormTextField(vm.opening, { vm.opening = parseAmount(it)?.let(::formatThousands).orEmpty() }, "Saldo awal (Rp)", numericKeyboard = true)
+            AmountField(vm.opening, { vm.opening = it }, "Saldo awal (Rp)")
             DateField("Per tanggal", vm.openingDate, { vm.openingDate = it })
             Text("Saldo awal = saldo dompet pada tanggal itu. Transaksi sesudahnya menambah/mengurangi saldo.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             PrimaryButton("Simpan", { vm.save(onBack) }, Modifier.fillMaxWidth())

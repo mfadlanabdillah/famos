@@ -138,6 +138,31 @@ fun FormTextField(
     )
 }
 
+/**
+ * Rupiah input shown with thousand separators. [value] is the formatted text ("1.234.567"). The
+ * caret is always placed at the end: reformatting the text from outside would otherwise leave it
+ * one digit before the end once a separator is inserted.
+ */
+@Composable
+fun AmountField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    error: String? = null,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = androidx.compose.ui.text.input.TextFieldValue(value, androidx.compose.ui.text.TextRange(value.length)),
+        onValueChange = { onValueChange(parseAmount(it.text)?.let(::formatThousands).orEmpty()) },
+        label = { Text(label) },
+        isError = error != null,
+        supportingText = error?.let { { Text(it) } },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = modifier.fillMaxWidth(),
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, modifier: Modifier = Modifier) {

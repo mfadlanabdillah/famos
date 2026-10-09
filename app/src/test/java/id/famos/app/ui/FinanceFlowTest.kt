@@ -46,7 +46,7 @@ class FinanceFlowTest {
         save()
 
         rule.openTab("Keuangan", "Transaksi")
-        rule.waitForText("Sisa Rp4.955.000")
+        rule.waitForText("+Rp4.955.000")
         rule.waitForText("−45.000")
         rule.waitForText("+5.000.000")
 

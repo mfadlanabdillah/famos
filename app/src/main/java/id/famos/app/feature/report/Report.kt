@@ -75,6 +75,7 @@ import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.formatDate
 import id.famos.app.core.ui.formatRupiah
+import id.famos.app.core.ui.formatSigned
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
@@ -299,10 +300,8 @@ private fun ReportHero(r: MonthReport, month: YearMonth, current: YearMonth, tod
             )
             if (month < current) Text("›", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m).semantics { contentDescription = "Bulan berikutnya" })
         }
-        Text(
-            (if (s.remainder < 0) "Minus " else "Sisa ") + formatRupiah(kotlin.math.abs(s.remainder)),
-            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-        )
+        Text("Sisa bulan ini", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
+        Text(formatSigned(s.remainder), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
         Text(
             "▲ Masuk ${formatRupiah(s.income)} · ▼ Keluar ${formatRupiah(s.expense)}",
             color = Color.White, style = MaterialTheme.typography.bodySmall,

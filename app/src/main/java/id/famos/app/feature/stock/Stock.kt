@@ -67,6 +67,7 @@ import id.famos.app.core.ui.ChangedBy
 import id.famos.app.core.ui.ConfirmDialog
 import id.famos.app.core.ui.DateField
 import id.famos.app.core.ui.EmptyState
+import id.famos.app.core.ui.AmountField
 import id.famos.app.core.ui.FormTextField
 import id.famos.app.core.ui.LabeledValue
 import id.famos.app.core.ui.SectionHeader
@@ -244,7 +245,7 @@ fun RefillSheet(name: String, onDismiss: () -> Unit, onSave: (LocalDate, Long?, 
         Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text("Isi ulang $name", style = MaterialTheme.typography.titleLarge)
             DateField("Tanggal isi ulang", date, { date = it })
-            FormTextField(amount, { amount = parseAmount(it)?.let(::formatThousands).orEmpty() }, "Harga (Rp, opsional)", numericKeyboard = true)
+            AmountField(amount, { amount = it }, "Harga (Rp, opsional)")
             if ((parseAmount(amount) ?: 0L) > 0) {
                 Text("Dibayar dari", style = MaterialTheme.typography.labelLarge)
                 WalletChips(wallets, picker.selected, { picker.selected = it })
