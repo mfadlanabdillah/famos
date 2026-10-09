@@ -19,6 +19,14 @@ cek catatan bulan lalu (✓/✗), kategori yang berubah dibanding rata-rata 3 bu
 penyumbang terbesar), status anggaran, saran AI opsional dengan tombol "Terapkan" untuk anggaran bulan
 depan, catatan keputusan bersama, dan tanda "Sudah dibahas". Tanggal 1 ada notifikasi dan kartu di Beranda.
 
+**Impor notifikasi (0.10.0):** FamOS bisa membaca notifikasi pembayaran dari BRImo, GoPay, Livin', DANA, OVO,
+ShopeePay, dan Jenius (hanya yang kamu aktifkan di Atur → Impor notifikasi). Hasilnya masuk daftar
+**Menunggu konfirmasi** (kartu di Beranda dan Keuangan, lencana di tab); kamu cek, pilih kategori, lalu Simpan.
+Dua notifikasi berlawanan dengan nominal sama (misalnya top-up GoPay dari BRI) dipasangkan jadi satu Transfer.
+Semua diproses di HP, tidak ada teks notifikasi yang dikirim ke server atau AI. Catatan: notifikasi yang
+masuk saat layanan notifikasi mati (beberapa HP menghentikannya di latar belakang) tidak bisa dipulihkan;
+Atur menampilkan tombol "Sambungkan ulang" saat itu terjadi.
+
 Opsional: **Sinkron dengan pasangan** (household 2 orang) lewat Firebase — lihat
 [`docs/firebase-setup.md`](docs/firebase-setup.md). Tanpa setup itu app tetap berjalan dalam mode lokal.
 
@@ -32,6 +40,7 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 - Spec keuangan (buku kas): `docs/superpowers/specs/2026-10-01-famos-finance-ledger-design.md`
 - Spec anggaran: `docs/superpowers/specs/2026-10-01-famos-budgets-design.md`
 - Spec laporan bulanan: `docs/superpowers/specs/2026-10-01-famos-monthly-report-design.md`
+- Spec impor notifikasi: `docs/superpowers/specs/2026-10-09-famos-notification-import-design.md`
 - Spec poles UI v0.5: `docs/superpowers/specs/2026-09-27-famos-ui-polish-design.md`
 - Spec sinkron household: `docs/superpowers/specs/2026-09-27-famos-household-sync-design.md`
 - Plan: `docs/superpowers/plans/`
@@ -39,12 +48,12 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.9.0.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.10.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.9.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.10.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 
@@ -157,3 +166,8 @@ Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.c
 - [ ] Laporan: "✨ Minta saran AI" → teks muncul bertahap; "Terapkan" mengubah anggaran bulan depan; tambah transaksi bulan itu → "Data berubah sejak saran dibuat".
 - [ ] Sinkron laporan: **publish ulang `firestore.rules`** (koleksi baru `month_reviews`, `month_notes`).
 - [ ] Analisis AI: dialog persetujuan muncul sekali; insight muncul bertahap; Stop menghentikan; mode pesawat → pesan "Tidak ada koneksi internet".
+- [ ] Impor notifikasi: Atur → Impor notifikasi → "Buka pengaturan izin" → aktifkan FamOS; kembali ke app → "Izin aktif ✓". Aktifkan BRImo (atau e-wallet yang terpasang) dan pilih dompetnya.
+- [ ] Impor notifikasi: lakukan pembayaran kecil nyata; dalam beberapa detik kartu "1 transaksi menunggu" muncul. Tinjau → ketuk item → pilih kategori → Simpan → muncul di Transaksi.
+- [ ] Impor notifikasi: top-up e-wallet dari bank menghasilkan satu baris Transfer ("Pisahkan" mengembalikannya jadi dua).
+- [ ] Impor notifikasi: notifikasi yang tidak terbaca muncul di Atur → Impor notifikasi → Contoh notifikasi (kirim teksnya untuk memperbaiki aturan).
+- [ ] Impor notifikasi: HP A dan B punya antrean sendiri; hanya transaksi yang disimpan yang muncul di HP lain. Tidak perlu publish ulang `firestore.rules`.

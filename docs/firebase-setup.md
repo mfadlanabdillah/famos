@@ -102,3 +102,8 @@ Data yang dulu ditolak server karena rules belum dipublish (dompet, kategori, tr
 catatan laporan) kini dikirim ulang otomatis saat sinkron. Setelah rules terbaru dipublish, pasang 0.8.2 (atau lebih baru)
 di **kedua HP**, buka app, lalu tekan sinkron di Atur sekali. Kalau rules masih lama, Atur menampilkan
 "Server menolak data … Rules Firestore perlu dipublish ulang" dan koleksi lain tetap tersinkron.
+
+## Update 0.10.0 (Impor notifikasi)
+
+Tidak ada koleksi baru dan `firestore.rules` tidak berubah. Antrean impor dan contoh notifikasi hanya
+tersimpan di HP masing-masing; hanya transaksi yang sudah disimpan yang ikut sinkron seperti biasa.
