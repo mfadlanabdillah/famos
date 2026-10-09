@@ -287,7 +287,11 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
 
     // No stretch overscroll in the sheet: at the top of an expanded sheet it fights the sheet's own drag and loops.
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
-        ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = colors.surface, contentColor = colors.onSurface) {
+        // Dragging is off: on some phones an upward swipe lifts the whole sheet and bounces it in a loop. Back or the scrim closes it.
+        ModalBottomSheet(
+            onDismissRequest = onDismiss, sheetState = sheet, sheetGesturesEnabled = false,
+            containerColor = colors.surface, contentColor = colors.onSurface,
+        ) {
             if (!vm.loaded) return@ModalBottomSheet
             // The save button stays visible below the scrolling form, also on small phones.
             Column(Modifier.fillMaxWidth()) {
