@@ -48,6 +48,7 @@ import java.time.Clock
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
 private val Context.aiDataStore by preferencesDataStore(name = "ai")
 private val Context.syncDataStore by preferencesDataStore(name = "sync")
+private val Context.importDataStore by preferencesDataStore(name = "import")
 
 class AppContainer(val context: Context) {
     val clock: Clock = Clock.systemDefaultZone()
@@ -55,6 +56,8 @@ class AppContainer(val context: Context) {
 
     val db: FamosDatabase by lazy { FamosDatabase.build(context) }
     val settings: SettingsStore by lazy { SettingsStore(context.settingsDataStore) }
+
+    val importSettings by lazy { id.famos.app.core.settings.ImportSettingsStore(context.importDataStore) }
 
     val syncConfig by lazy { SyncConfigStore(context.syncDataStore) }
     /** Firebase is configured only when the app was built with google-services.json. */
