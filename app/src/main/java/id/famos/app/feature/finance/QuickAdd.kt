@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -63,6 +62,7 @@ import id.famos.app.core.domain.LineDraft
 import id.famos.app.core.domain.TxSource
 import id.famos.app.core.domain.TxType
 import id.famos.app.core.ui.components.PrimaryButton
+import id.famos.app.core.ui.components.EqualGrid
 import id.famos.app.core.ui.components.SegmentedControl
 import id.famos.app.core.ui.components.WalletChips
 import id.famos.app.core.ui.famosViewModel
@@ -268,6 +268,7 @@ class QuickAddViewModel(private val c: AppContainer, private val editId: String?
     }
 }
 
+private const val CATEGORY_COLUMNS = 4
 private val KEYS = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", Keypad.THOUSAND, "0", Keypad.DELETE)
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -327,9 +328,10 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
                         val top = ofKind.sortedBy { order.indexOf(it.id).let { i -> if (i < 0) Int.MAX_VALUE else i } }.take(7)
                         val selectedId = if (vm.split && vm.activeRow >= 0) vm.rows.getOrNull(vm.activeRow)?.categoryId else vm.categoryId
                         val shown = (top + listOfNotNull(ofKind.firstOrNull { it.id == selectedId && it !in top })).distinct()
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                            shown.forEach { cat -> CategoryTile(cat.icon, cat.name, cat.id == selectedId) { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); vm.pickCategory(cat.id) } }
-                            CategoryTile("⋯", "Semua", false) { allCategories = true }
+                        val tiles = shown.map { cat -> Triple(cat.icon, cat.name, cat.id == selectedId) to { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); vm.pickCategory(cat.id) } } +
+                            (Triple("⋯", "Semua", false) to { allCategories = true })
+                        EqualGrid(tiles, CATEGORY_COLUMNS, horizontalSpacing = 0.dp, verticalSpacing = Spacing.s) { (tile, onClick), cellModifier ->
+                            CategoryTile(tile.first, tile.second, tile.third, cellModifier, onClick)
                         }
                         if (vm.split) {
                             vm.rows.forEachIndexed { i, row ->
@@ -431,10 +433,10 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
 }
 
 @Composable
-private fun CategoryTile(icon: String, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun CategoryTile(icon: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = FamosTheme.colors
     Column(
-        Modifier.width(64.dp).clip(RoundedCornerShape(Radius.s)).clickable(onClick = onClick).semantics { contentDescription = "Kategori $label" },
+        modifier.clip(RoundedCornerShape(Radius.s)).clickable(onClick = onClick).semantics { contentDescription = "Kategori $label" },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(

@@ -3,7 +3,6 @@ package id.famos.app.feature.bill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,6 +63,7 @@ import id.famos.app.core.ui.formatRupiah
 import id.famos.app.core.ui.formatThousands
 import id.famos.app.core.ui.parseAmount
 import id.famos.app.feature.record.RecordRow
+import id.famos.app.core.ui.components.EqualGrid
 import id.famos.app.core.ui.components.IllustratedEmpty
 import id.famos.app.core.ui.components.IllustrationKind
 import id.famos.app.core.ui.components.InfoGrid
@@ -293,11 +294,11 @@ fun BillFormScreen(id: String?, onBack: () -> Unit) {
             AmountField(f.amount, { vm.update(f.copy(amount = it)) }, "Nominal (Rp)", f.errors["amount"])
             DateField("Jatuh tempo pertama", f.firstDueDate, { vm.update(f.copy(firstDueDate = it)) })
             Text("Frekuensi", style = MaterialTheme.typography.labelLarge)
-            @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                listOf(1, 3, 6, 12).forEach { m ->
-                    FilterChip(selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) }, label = { Text(intervalLabel(m)) })
-                }
+            EqualGrid(listOf(1, 3, 6, 12), 2, horizontalSpacing = 8.dp, verticalSpacing = 0.dp) { m, cellModifier ->
+                FilterChip(
+                    selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) },
+                    label = { Text(intervalLabel(m), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = cellModifier,
+                )
             }
             FormTextField(f.intervalMonths, { vm.update(f.copy(intervalMonths = it)) }, "Interval (bulan)", f.errors["interval"], number = true)
             FormTextField(f.accountRef, { vm.update(f.copy(accountRef = it)) }, "Rekening / ID pelanggan (opsional)")

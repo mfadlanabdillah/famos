@@ -1,7 +1,6 @@
 package id.famos.app.feature.stock
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,6 +71,7 @@ import id.famos.app.core.ui.FormTextField
 import id.famos.app.core.ui.LabeledValue
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.EqualGrid
 import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.GradientFab
 import id.famos.app.core.ui.components.InfoCard
@@ -101,6 +101,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 
+private const val STOCK_ICON_COLUMNS = 6
 val STOCK_ICONS = listOf("🔥", "💧", "🍚", "🧴", "🧻", "🥚", "🛢️", "🧼", "☕", "🍼", "📦")
 
 data class StockRow(val item: StockItemEntity, val status: StockStatus)
@@ -430,9 +431,9 @@ fun StockFormScreen(id: String?, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(Spacing.s),
         ) {
             Text("Ikon", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                STOCK_ICONS.forEach { icon ->
-                    val selected = icon == f.icon
+            EqualGrid(STOCK_ICONS, STOCK_ICON_COLUMNS, horizontalSpacing = 0.dp, verticalSpacing = Spacing.s) { icon, cellModifier ->
+                val selected = icon == f.icon
+                Box(cellModifier, contentAlignment = Alignment.Center) {
                     Box(
                         Modifier.size(44.dp).clip(RoundedCornerShape(Radius.s))
                             .background(if (selected) colors.stock.container else colors.surface)

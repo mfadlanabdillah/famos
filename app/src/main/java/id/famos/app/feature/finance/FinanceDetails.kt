@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,6 +74,7 @@ import id.famos.app.core.ui.AmountField
 import id.famos.app.core.ui.FormTextField
 import id.famos.app.core.ui.LabeledValue
 import id.famos.app.core.ui.SectionHeader
+import id.famos.app.core.ui.components.EqualGrid
 import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
@@ -348,6 +348,7 @@ class WalletFormViewModel(private val c: AppContainer, private val id: String?) 
     }
 }
 
+private const val ICON_COLUMNS = 4
 private val WALLET_ICONS = listOf("🏦", "💳", "📱", "💵", "👛", "🐷", "💰", "🏧")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -369,8 +370,8 @@ fun WalletFormScreen(id: String?, onBack: () -> Unit) {
                 WalletType.entries.map { it to it.label() }, vm.type,
                 { t -> if (vm.icon == vm.type.defaultIcon()) vm.icon = t.defaultIcon(); vm.type = t },
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                WALLET_ICONS.forEach { ic -> IconChoice(ic, ic == vm.icon) { vm.icon = ic } }
+            EqualGrid(WALLET_ICONS, ICON_COLUMNS, horizontalSpacing = 0.dp, verticalSpacing = Spacing.s) { ic, cellModifier ->
+                IconChoice(ic, ic == vm.icon, cellModifier) { vm.icon = ic }
             }
             FormTextField(vm.name, { vm.name = it }, "Nama (mis. BCA, GoPay, Tunai)", vm.error)
             AmountField(vm.opening, { vm.opening = it }, "Saldo awal (Rp)")
@@ -382,8 +383,9 @@ fun WalletFormScreen(id: String?, onBack: () -> Unit) {
 }
 
 @Composable
-private fun IconChoice(icon: String, selected: Boolean, onClick: () -> Unit) {
+private fun IconChoice(icon: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = FamosTheme.colors
+    Box(modifier, contentAlignment = Alignment.Center) {
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(Radius.s))
             .background(if (selected) colors.service.container else colors.surface)
@@ -391,6 +393,7 @@ private fun IconChoice(icon: String, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { Text(icon, fontSize = 20.sp) }
+    }
 }
 
 // ---------- Categories ----------
