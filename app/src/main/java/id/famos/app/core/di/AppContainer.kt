@@ -81,6 +81,8 @@ class AppContainer(val context: Context) {
     val stock by lazy { StockRepository(db, clock, sync) }
     val ledger by lazy { LedgerRepository(db, clock, sync) }
     val budgets by lazy { BudgetRepository(db, clock, sync) }
+    val imports by lazy { id.famos.app.core.data.ImportRepository(db, ledger, clock) }
+    val importProcessor by lazy { id.famos.app.core.importing.ImportProcessor(importSettings, imports) }
     val reports by lazy { id.famos.app.core.data.ReportRepository(db, clock, budgets, sync) }
     val budgetMonitor by lazy {
         id.famos.app.core.budget.BudgetAlertMonitor(db, budgets, { row, threshold, daysLeft -> notifier.postBudget(row, threshold, daysLeft) }, clock)
