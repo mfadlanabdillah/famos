@@ -241,7 +241,7 @@ fun RefillSheet(name: String, onDismiss: () -> Unit, onSave: (LocalDate, Long?, 
     var date by remember { mutableStateOf(LocalDate.now()) }
     var amount by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = FamosTheme.colors.surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = FamosTheme.colors.surface, contentColor = FamosTheme.colors.onSurface) {
         Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text("Isi ulang $name", style = MaterialTheme.typography.titleLarge)
             DateField("Tanggal isi ulang", date, { date = it })

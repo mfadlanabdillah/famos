@@ -348,7 +348,7 @@ class WalletFormViewModel(private val c: AppContainer, private val id: String?) 
     }
 }
 
-private val WALLET_ICONS = listOf("🏦", "💳", "📱", "💵", "🪙", "🐷", "💰", "🏧")
+private val WALLET_ICONS = listOf("🏦", "💳", "📱", "💵", "👛", "🐷", "💰", "🏧")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable

@@ -125,11 +125,13 @@ fun FormTextField(
     singleLine: Boolean = true,
     numericKeyboard: Boolean = number,
     modifier: Modifier = Modifier,
+    placeholder: String? = null,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { onValueChange(if (number) it.filter(Char::isDigit) else it) },
         label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
         isError = error != null,
         supportingText = error?.let { { Text(it) } },
         singleLine = singleLine,

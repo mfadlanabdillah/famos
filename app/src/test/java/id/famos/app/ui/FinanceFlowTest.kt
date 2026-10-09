@@ -23,7 +23,7 @@ class FinanceFlowTest {
     private fun keys(vararg k: String) = k.forEach { rule.onNodeWithContentDescription(if (it == "DEL") "Hapus angka" else "Tombol $it").performScrollTo().performClick() }
 
     private fun save() {
-        rule.onNodeWithText("Simpan").performScrollTo().performClick()
+        rule.onNodeWithText("Simpan").performClick()
         rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
     }
 

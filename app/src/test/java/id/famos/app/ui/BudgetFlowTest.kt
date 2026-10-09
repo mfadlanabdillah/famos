@@ -44,7 +44,7 @@ class BudgetFlowTest {
         rule.waitForText("Makan: sisa Rp100.000")
         keys("8", "5", "000")
         rule.waitForText("Makan: sisa Rp15.000")
-        rule.onNodeWithText("Simpan").performScrollTo().performClick()
+        rule.onNodeWithText("Simpan").performClick()
         rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
 
         rule.waitForText("Rp85.000")

@@ -289,7 +289,7 @@ fun DashboardScreen(
     StockActionHost(stockActions, snackbar)
 
     if (permissionSheet) {
-        ModalBottomSheet(onDismissRequest = { permissionSheet = false }, containerColor = FamosTheme.colors.surface) {
+        ModalBottomSheet(onDismissRequest = { permissionSheet = false }, containerColor = FamosTheme.colors.surface, contentColor = FamosTheme.colors.onSurface) {
             Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text("Izin yang perlu diaktifkan", style = MaterialTheme.typography.titleLarge)
                 fixes.forEach { fix ->
@@ -333,9 +333,11 @@ private fun Hero(
                 Text("▼ ${formatRupiah(thisMonth.expense)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
             }
         }
-        Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            HeroPill("✨ Analisis AI", onOpenAi)
-            HeroPill("Keuangan ›", onOpenFinance)
+        id.famos.app.core.ui.components.CappedFontScale {
+            Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                HeroPill("✨ Analisis AI", onOpenAi)
+                HeroPill("Keuangan ›", onOpenFinance)
+            }
         }
     }
 }
@@ -347,7 +349,7 @@ private fun HeroPill(text: String, onClick: () -> Unit) {
             .background(Color.White.copy(alpha = 0.22f))
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
-    ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge) }
+    ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
 }
 
 @Composable

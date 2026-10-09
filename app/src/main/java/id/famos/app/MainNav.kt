@@ -143,14 +143,14 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                 enter = expandVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), expandFrom = Alignment.Top) + fadeIn(tween(if (animations) NavMotion.DEPTH_MS else 0)),
                 exit = shrinkVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), shrinkTowards = Alignment.Top) + fadeOut(tween(if (animations) NavMotion.DEPTH_MS else 0)),
             ) {
-                NavigationBar(containerColor = FamosTheme.colors.surface) {
+                id.famos.app.core.ui.components.CappedFontScale { NavigationBar(containerColor = FamosTheme.colors.surface) {
                     val itemColors = NavigationBarItemDefaults.colors(
                         selectedIconColor = FamosTheme.colors.onPrimary,
                         selectedTextColor = FamosTheme.colors.primary,
                         indicatorColor = FamosTheme.colors.primary,
                     )
                     TABS.take(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { Text(tab.label) }, colors = itemColors)
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
                     }
                     NavigationBarItem(
                         selected = false,
@@ -164,9 +164,9 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         colors = itemColors,
                     )
                     TABS.drop(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { Text(tab.label) }, colors = itemColors)
+                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { Icon(tab.icon, contentDescription = null) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
                     }
-                }
+                } }
             }
         },
     ) { padding ->

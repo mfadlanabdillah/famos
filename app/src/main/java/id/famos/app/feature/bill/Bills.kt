@@ -289,12 +289,12 @@ fun BillFormScreen(id: String?, onBack: () -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FormTextField(f.name, { vm.update(f.copy(name = it)) }, "Nama (mis. Listrik, IPL, Cicilan motor)", f.errors["name"])
+            FormTextField(f.name, { vm.update(f.copy(name = it)) }, "Nama tagihan", f.errors["name"], placeholder = "mis. Listrik, IPL, Cicilan motor")
             AmountField(f.amount, { vm.update(f.copy(amount = it)) }, "Nominal (Rp)", f.errors["amount"])
             DateField("Jatuh tempo pertama", f.firstDueDate, { vm.update(f.copy(firstDueDate = it)) })
             Text("Frekuensi", style = MaterialTheme.typography.labelLarge)
             @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 listOf(1, 3, 6, 12).forEach { m ->
                     FilterChip(selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) }, label = { Text(intervalLabel(m)) })
                 }

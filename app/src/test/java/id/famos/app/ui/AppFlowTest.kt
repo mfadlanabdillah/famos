@@ -42,7 +42,7 @@ class AppFlowTest {
         rule.onNodeWithText("Simpan").performScrollTo().performClick()
         rule.onNodeWithText("Nama wajib diisi").assertExists()
 
-        input("Nama (mis. Listrik, IPL, Cicilan motor)", "Listrik")
+        input("Nama tagihan", "Listrik")
         input("Nominal (Rp)", "350000")
         rule.onNodeWithText("Simpan").performScrollTo().performClick()
 

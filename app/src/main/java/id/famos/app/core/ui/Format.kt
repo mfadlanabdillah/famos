@@ -6,7 +6,7 @@ private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ag
 
 fun formatRupiah(amount: Long): String {
     val digits = kotlin.math.abs(amount).toString().reversed().chunked(3).joinToString(".").reversed()
-    return (if (amount < 0) "-Rp" else "Rp") + digits
+    return (if (amount < 0) "−Rp" else "Rp") + digits
 }
 
 /** "+Rp1.000" / "−Rp1.000" / "Rp0": the sign replaces words like "Sisa" or "Minus". */

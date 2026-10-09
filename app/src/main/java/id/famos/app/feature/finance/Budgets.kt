@@ -272,7 +272,7 @@ fun BudgetEditorSheet(initialCategoryId: String?, month: YearMonth, onDone: () -
     var pickCategory by remember { mutableStateOf(initialCategoryId == null) }
     // Same as the quick-add sheet: no stretch overscroll that fights the sheet drag.
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
-        ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+        ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface, contentColor = colors.onSurface) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 val cat = categories.firstOrNull { it.id == vm.categoryId }
                 Text("Anggaran ${monthLabel(month)}", style = MaterialTheme.typography.titleLarge)
@@ -291,7 +291,7 @@ fun BudgetEditorSheet(initialCategoryId: String?, month: YearMonth, onDone: () -
                         modifier = Modifier.clip(RoundedCornerShape(Radius.s)).clickable { vm.amount = sug.toString() }.padding(Spacing.s),
                     )
                 }
-                SegmentedControl(listOf(false to "Bulan ini & seterusnya", true to "Hanya bulan ini"), vm.onlyThisMonth, { vm.onlyThisMonth = it })
+                SegmentedControl(listOf(false to "Mulai bulan ini", true to "Hanya bulan ini"), vm.onlyThisMonth, { vm.onlyThisMonth = it })
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     KEYS.chunked(3).forEach { rowKeys ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

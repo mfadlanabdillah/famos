@@ -302,10 +302,11 @@ private fun ReportHero(r: MonthReport, month: YearMonth, current: YearMonth, tod
         }
         Text("Sisa bulan ini", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
         Text(formatSigned(s.remainder), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Text(
-            "▲ Masuk ${formatRupiah(s.income)} · ▼ Keluar ${formatRupiah(s.expense)}",
-            color = Color.White, style = MaterialTheme.typography.bodySmall,
-        )
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Text("▲ Masuk ${formatRupiah(s.income)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
+            Text("▼ Keluar ${formatRupiah(s.expense)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
+        }
         val change = s.expenseChangePercent?.let { pct ->
             "vs ${monthLabel(month.minusMonths(1)).substringBefore(' ')}: keluar " + when {
                 pct < 0 -> "−${-pct}% 👍"
@@ -477,7 +478,7 @@ private fun NoteSheet(edit: NoteEdit, onDismiss: () -> Unit, onSave: (String, (S
     var text by remember { mutableStateOf(edit.text) }
     var error by remember { mutableStateOf<String?>(null) }
     val colors = FamosTheme.colors
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface, contentColor = colors.onSurface) {
         Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text(if (edit.id == null) "Catatan baru" else "Ubah catatan", style = MaterialTheme.typography.titleLarge)
             OutlinedTextField(

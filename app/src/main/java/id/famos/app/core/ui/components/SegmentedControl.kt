@@ -18,6 +18,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
@@ -26,6 +28,7 @@ import id.famos.app.core.ui.theme.Spacing
 @Composable
 fun <T> SegmentedControl(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
     val colors = FamosTheme.colors
+    CappedFontScale {
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.m)).background(colors.surface).padding(Spacing.xs),
     ) {
@@ -39,8 +42,9 @@ fun <T> SegmentedControl(options: List<Pair<T, String>>, selected: T, onSelect: 
                     .padding(vertical = Spacing.s),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant)
+                FitLabel(label, style = MaterialTheme.typography.labelLarge, color = if (isSelected) colors.onPrimary else colors.onSurfaceVariant)
             }
         }
+    }
     }
 }

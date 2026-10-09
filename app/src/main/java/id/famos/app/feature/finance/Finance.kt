@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -238,9 +239,10 @@ private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Un
         }
         Text("Sisa bulan ini", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
         Text(formatSigned(rememberCountUp(s.remainder)), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        Row(Modifier.padding(top = Spacing.xs)) {
-            Text("▲ Masuk ${formatRupiah(s.income)}", color = Color.White, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-            Text("▼ Keluar ${formatRupiah(s.expense)}", color = Color.White, style = MaterialTheme.typography.bodySmall)
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(Modifier.padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Text("▲ Masuk ${formatRupiah(s.income)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
+            Text("▼ Keluar ${formatRupiah(s.expense)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
         }
         s.spentPercent?.let { pct ->
             Box(Modifier.padding(top = Spacing.s).fillMaxWidth().size(height = 7.dp, width = 0.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.3f))) {
