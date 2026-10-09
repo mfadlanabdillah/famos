@@ -79,7 +79,7 @@ import id.famos.app.core.ui.relativeDays
 import androidx.compose.foundation.layout.PaddingValues
 import id.famos.app.core.ui.components.CategoryBadge
 import id.famos.app.core.ui.components.GhostButton
-import id.famos.app.core.ui.components.GradientFab
+import id.famos.app.core.ui.components.AccentFab
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.components.StatusCard
@@ -122,7 +122,7 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
     val today = vm.today()
     Scaffold(
         topBar = topBar,
-        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah aset", label = "Aset") },
+        floatingActionButton = { AccentFab(onClick = onAdd, contentDescription = "Tambah aset", label = "Aset") },
     ) { padding ->
         val list = rows
         when {

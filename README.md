@@ -39,12 +39,12 @@ rekening, plat nomor, dan catatan tidak pernah dikirim.
 
 ## Pasang di HP (sideload)
 
-1. Salin `dist/famos-0.8.5.apk` ke HP (Android 9 atau lebih baru).
+1. Salin `dist/famos-0.9.0.apk` ke HP (Android 9 atau lebih baru).
 2. Buka file APK, izinkan "Pasang dari sumber tidak dikenal" untuk aplikasi pembuka file.
 3. Buka FamOS, ikuti onboarding: izinkan notifikasi, matikan optimasi baterai untuk FamOS.
 4. Pengaturan → Folder backup otomatis → pilih folder (mis. Google Drive) agar data aman jika HP hilang.
 
-Via kabel: `adb install -r dist/famos-0.8.5.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
+Via kabel: `adb install -r dist/famos-0.9.0.apk`. Update dari versi lama menjaga semua data (migrasi database otomatis).
 
 ## Sinkron dengan pasangan
 
@@ -119,6 +119,9 @@ app/src/main/java/id/famos/app/
 
 Modul baru (mis. daftar belanja): tambah package `feature/<nama>`, entity + DAO + `Migration` baru, dan
 satu implementasi `ReminderSource` (dengan `leads` sendiri) yang didaftarkan di `AppContainer`.
+Palet sejak 0.9.0: primary teal (`#0F766E` terang / `#4FD1C5` gelap), secondary slate, accent amber
+untuk aksi utama (tombol ➕ tengah dan FAB). Status (telat, hari ini, aman) punya warna sendiri dan tidak
+memakai accent. `ThemeContrastTest` menjaga rasio kontras pasangan warna utama.
 Reminder engine tidak perlu diubah. Layar hanya memakai warna dari `FamosTheme.colors`, tanpa hex langsung.
 
 ## Checklist uji manual di HP asli

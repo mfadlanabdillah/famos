@@ -51,7 +51,7 @@ import id.famos.app.core.di.AppContainer
 import id.famos.app.core.domain.MonthSummary
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.components.CategoryBadge
-import id.famos.app.core.ui.components.GradientFab
+import id.famos.app.core.ui.components.AccentFab
 import id.famos.app.core.ui.components.IllustratedEmpty
 import id.famos.app.core.ui.components.IllustrationKind
 import id.famos.app.core.ui.components.InfoCard

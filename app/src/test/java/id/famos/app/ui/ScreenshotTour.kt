@@ -8,6 +8,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
@@ -118,8 +120,9 @@ class ScreenshotTour {
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.openTab("Rumah", "Stok"); rule.waitForText("Galon"); shot("${prefix}08-rumah-stok")
         rule.onNodeWithContentDescription("Catat transaksi").performClick(); rule.waitForText("Transfer"); shot("${prefix}09-catat-cepat")
-        rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss))[0]
-            .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
+        // The quick-add sheet has no drag/dismiss gesture; tapping the scrim above it closes it.
+        rule.onAllNodes(androidx.compose.ui.test.isRoot())[rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size - 1]
+            .performTouchInput { click(androidx.compose.ui.geometry.Offset(10f, 10f)) }
         rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
         rule.openTab("Atur"); rule.waitForText("TAMPILAN"); shot("${prefix}10-atur")
         rule.openTab("Beranda"); rule.onNodeWithText("Buka ›").performScrollTo().performClick(); rule.waitForText("YANG BERUBAH"); shot("${prefix}13-laporan")

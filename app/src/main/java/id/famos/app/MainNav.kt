@@ -157,9 +157,9 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                         onClick = { quickAdd = NEW_TX + System.nanoTime() },
                         icon = {
                             Box(
-                                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(FamosTheme.colors.gradient),
+                                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(FamosTheme.colors.accent),
                                 contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Default.Add, contentDescription = "Catat transaksi", tint = Color.White) }
+                            ) { Icon(Icons.Default.Add, contentDescription = "Catat transaksi", tint = FamosTheme.colors.onAccent) }
                         },
                         colors = itemColors,
                     )

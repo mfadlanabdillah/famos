@@ -72,7 +72,7 @@ fun CategoryChip(label: String, colors: CategoryColors, selected: Boolean, onCli
     ) {
         Text(
             label,
-            color = if (selected) Color.White else colors.onContainer,
+            color = if (selected) (if (FamosTheme.colors.isDark) Color(0xFF1A1A1A) else Color.White) else colors.onContainer,
             style = MaterialTheme.typography.labelLarge,
         )
     }
@@ -90,17 +90,17 @@ fun UsageBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Floating action button with the brand gradient. */
+/** Floating action button in the accent colour. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun GradientFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier, label: String? = null) {
+fun AccentFab(onClick: () -> Unit, contentDescription: String, modifier: Modifier = Modifier, label: String? = null) {
     Box(
         modifier
             .height(56.dp)
             .let { if (label == null) it.size(56.dp) else it }
             .shadow(6.dp, RoundedCornerShape(Radius.m))
             .clip(RoundedCornerShape(Radius.m))
-            .background(FamosTheme.colors.gradient)
+            .background(FamosTheme.colors.accent)
             .combinedClickable(onClick = onClick, role = Role.Button)
             .semantics { this.contentDescription = contentDescription; role = Role.Button }
             .padding(horizontal = if (label == null) 0.dp else Spacing.l),
@@ -108,11 +108,11 @@ fun GradientFab(onClick: () -> Unit, contentDescription: String, modifier: Modif
     ) {
         // A label tells item FABs apart from the centre "+" (new transaction) in the bottom bar.
         if (label == null) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+            Icon(Icons.Default.Add, contentDescription = null, tint = FamosTheme.colors.onAccent)
         } else {
             androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
-                Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = Spacing.xs))
+                Icon(Icons.Default.Add, contentDescription = null, tint = FamosTheme.colors.onAccent)
+                Text(label, color = FamosTheme.colors.onAccent, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = Spacing.xs))
             }
         }
     }

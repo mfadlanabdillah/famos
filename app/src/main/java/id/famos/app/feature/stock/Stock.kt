@@ -73,7 +73,7 @@ import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.components.CategoryBadge
 import id.famos.app.core.ui.components.EqualGrid
 import id.famos.app.core.ui.components.GhostButton
-import id.famos.app.core.ui.components.GradientFab
+import id.famos.app.core.ui.components.AccentFab
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.components.UsageBar
@@ -175,7 +175,7 @@ fun StockListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
 
     Scaffold(
         topBar = topBar,
-        floatingActionButton = { GradientFab(onClick = onAdd, contentDescription = "Tambah stok", label = "Stok") },
+        floatingActionButton = { AccentFab(onClick = onAdd, contentDescription = "Tambah stok", label = "Stok") },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         val list = rows
