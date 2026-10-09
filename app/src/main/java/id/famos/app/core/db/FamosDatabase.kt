@@ -14,8 +14,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WalletEntity::class, CategoryEntity::class, TransactionEntity::class, TransactionLineEntity::class,
         BudgetLimitEntity::class, BudgetAlertEntity::class,
         MonthReviewEntity::class, MonthNoteEntity::class,
+        ImportItemEntity::class, UnparsedSampleEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -28,6 +29,7 @@ abstract class FamosDatabase : RoomDatabase() {
     abstract fun ledgerDao(): LedgerDao
     abstract fun budgetDao(): BudgetDao
     abstract fun reportDao(): ReportDao
+    abstract fun importDao(): ImportDao
 
     companion object {
         const val NAME = "famos.db"
@@ -126,12 +128,30 @@ abstract class FamosDatabase : RoomDatabase() {
             }
         }
 
+        /** v7: device-local notification import queue and unreadable-notification samples. */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `import_queue` (`id` TEXT NOT NULL, `fingerprint` TEXT NOT NULL, `packageName` TEXT NOT NULL, " +
+                        "`postedAt` INTEGER NOT NULL, `amount` INTEGER NOT NULL, `direction` TEXT NOT NULL, `counterparty` TEXT, `walletId` TEXT, " +
+                        "`categoryId` TEXT, `pairId` TEXT, `status` TEXT NOT NULL, `rawText` TEXT, `transactionId` TEXT, " +
+                        "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_import_queue_fingerprint` ON `import_queue` (`fingerprint`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_import_queue_status` ON `import_queue` (`status`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `unparsed_samples` (`id` TEXT NOT NULL, `packageName` TEXT NOT NULL, `postedAt` INTEGER NOT NULL, " +
+                        "`rawText` TEXT NOT NULL, `reason` TEXT NOT NULL, PRIMARY KEY(`id`))",
+                )
+            }
+        }
+
         /** Seeds the default wallet and categories on a fresh install. */
         val SEED_CALLBACK = object : RoomDatabase.Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) = LedgerSeed.apply(db)
         }
 
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 
         // Add an explicit Migration for every schema version increase.
         // Never use fallbackToDestructiveMigration: it deletes user data.

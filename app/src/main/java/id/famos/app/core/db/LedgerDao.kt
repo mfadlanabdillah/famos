@@ -56,6 +56,15 @@ interface LedgerDao {
     )
     suspend fun lastUsedWalletId(): String?
 
+    /** Category of the newest line whose transaction note equals [note] (case-insensitive) and whose category is of [kind]. */
+    @Query(
+        """SELECT l.categoryId FROM transaction_lines l
+           JOIN transactions t ON t.id = l.transactionId JOIN categories c ON c.id = l.categoryId
+           WHERE t.deletedAt IS NULL AND l.deletedAt IS NULL AND t.note = :note COLLATE NOCASE AND c.kind = :kind
+           ORDER BY t.date DESC, t.createdAt DESC LIMIT 1""",
+    )
+    suspend fun lastCategoryForNote(note: String, kind: String): String?
+
     // Categories
     @Query("SELECT * FROM categories WHERE deletedAt IS NULL ORDER BY kind, sortOrder, name COLLATE NOCASE")
     fun observeCategories(): Flow<List<CategoryEntity>>

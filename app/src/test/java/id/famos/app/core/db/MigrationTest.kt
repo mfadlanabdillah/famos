@@ -76,6 +76,12 @@ class MigrationTest {
         helper.runMigrationsAndValidate(name, 6, true, FamosDatabase.MIGRATION_5_6).close()
     }
 
+    @Test fun migrate6To7AddsImportQueue() = runTest {
+        val name = "migration-67.db"
+        helper.createDatabase(name, 6).close()
+        helper.runMigrationsAndValidate(name, 7, true, FamosDatabase.MIGRATION_6_7).close()
+    }
+
     @Test fun migrate1To2KeepsData() = runTest {
         helper.createDatabase(dbName, 1).apply {
             execSQL(
