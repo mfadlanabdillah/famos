@@ -71,6 +71,8 @@ import id.famos.app.feature.finance.FinanceSection
 import id.famos.app.feature.report.ReportScreen
 import id.famos.app.feature.finance.QuickAddSheet
 import id.famos.app.feature.importing.ImportReviewScreen
+import id.famos.app.feature.importing.ImportSamplesScreen
+import id.famos.app.feature.importing.ImportSettingsScreen
 import id.famos.app.feature.finance.TransactionDetailScreen
 import id.famos.app.feature.finance.WalletDetailScreen
 import id.famos.app.feature.finance.WalletFormScreen
@@ -238,6 +240,10 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
             composable("invite") { InviteScreen(onBack = { nav.popBackStack() }) }
             composable("join") { JoinScreen(onDone = { nav.popBackStack() }) }
             composable("categories") { CategoriesScreen(onBack = { nav.popBackStack() }) }
+            composable("import/settings") {
+                ImportSettingsScreen(onBack = { nav.popBackStack() }, onOpenSamples = { nav.navigate("import/samples") })
+            }
+            composable("import/samples") { ImportSamplesScreen(onBack = { nav.popBackStack() }) }
             composable("import/review") {
                 ImportReviewScreen(onBack = { nav.popBackStack() }, onOpenRow = { quickAdd = IMPORT_TX + it })
             }
