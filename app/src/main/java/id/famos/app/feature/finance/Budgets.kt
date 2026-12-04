@@ -1,6 +1,7 @@
 package id.famos.app.feature.finance
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -153,18 +155,28 @@ private fun BudgetMonthCard(month: YearMonth, rows: List<BudgetRow>, current: Bo
     val pct = if (limit > 0) (spent * 100 / limit).toInt() else 0
     val today = java.time.LocalDate.now()
     val todayFraction = if (current) today.dayOfMonth.toFloat() / month.lengthOfMonth() else null
-    Column(Modifier.fillMaxWidth().padding(Spacing.m).clip(RoundedCornerShape(Radius.l)).background(FamosTheme.colors.gradient).padding(Spacing.l)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onPrev).padding(end = Spacing.m))
-            Text(monthLabel(month), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text("›", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
+    val colors = FamosTheme.colors
+    Column(Modifier.fillMaxWidth().padding(Spacing.m)) {
+        id.famos.app.core.ui.components.FolderTab("Anggaran")
+        id.famos.app.core.ui.components.PaperSheet {
+            Column(Modifier.padding(Spacing.l)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", color = colors.document, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onPrev).padding(end = Spacing.m))
+                    Text(monthLabel(month).uppercase(), style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    Text("›", color = colors.document, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
+                }
+                id.famos.app.core.ui.components.LedgerAmount(
+                    if (limit - spent == 0L && limit > 0) "Anggaran habis" else if (limit - spent >= 0) "Sisa ${formatRupiah(limit - spent)}" else "Lewat ${formatRupiah(spent - limit)}",
+                    maxSize = 24.sp,
+                )
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    Text("dari ${formatRupiah(limit)}", color = colors.onSurfaceVariant, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal))
+                    Text("terpakai $pct%", color = colors.onSurfaceVariant, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Normal))
+                }
+                PaceBar((pct / 100f).coerceIn(0f, 1f), colors.folder, colors.usageTrack, todayFraction, colors.stamp, Modifier.padding(top = Spacing.s))
+            }
         }
-        Text(
-            if (limit - spent == 0L && limit > 0) "Anggaran habis" else if (limit - spent >= 0) "Sisa ${formatRupiah(limit - spent)}" else "Lewat ${formatRupiah(spent - limit)}",
-            color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-        )
-        Text("dari ${formatRupiah(limit)} · terpakai $pct%", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
-        PaceBar((pct / 100f).coerceIn(0f, 1f), Color.White, Color.White.copy(alpha = 0.3f), todayFraction, Color.White, Modifier.padding(top = Spacing.s))
     }
 }
 
@@ -172,11 +184,11 @@ private fun BudgetMonthCard(month: YearMonth, rows: List<BudgetRow>, current: Bo
 @Composable
 fun PaceBar(progress: Float, fill: Color, track: Color, marker: Float?, markerColor: Color, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth().height(12.dp)) {
-        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(track)) {
-            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(50)).background(fill))
+        Box(Modifier.align(Alignment.Center).fillMaxWidth().height(6.dp).background(track)) {
+            Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(fill))
         }
         if (marker != null) {
-            Box(Modifier.offset(x = maxWidth * marker.coerceIn(0f, 1f) - 1.dp).width(2.dp).fillMaxHeight().clip(RoundedCornerShape(1.dp)).background(markerColor.copy(alpha = 0.7f)))
+            Box(Modifier.offset(x = maxWidth * marker.coerceIn(0f, 1f) - 1.dp).width(2.dp).fillMaxHeight().background(markerColor.copy(alpha = 0.7f)))
         }
     }
 }
@@ -188,22 +200,33 @@ private fun BudgetRowView(row: BudgetRow, current: Boolean, onClick: () -> Unit,
     val color = budgetColor(s, colors)
     val marker = if (current) java.time.LocalDate.now().let { it.dayOfMonth.toFloat() / it.lengthOfMonth() } else null
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 3.dp).clip(RoundedCornerShape(Radius.m)).background(colors.surface)
-            .clickable(onClick = onClick).padding(Spacing.m)
+        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 3.dp).clip(RoundedCornerShape(Radius.m)).background(colors.paper)
+            .border(1.dp, colors.rule, RoundedCornerShape(Radius.m)).clickable(onClick = onClick).padding(Spacing.m)
             .semantics { contentDescription = "Anggaran ${row.category.name} ${s.percent} persen" },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(row.category.icon, fontSize = 15.sp) }
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(row.category.icon, fontSize = 15.sp) }
             Spacer(Modifier.width(Spacing.m))
-            Column(Modifier.weight(1f)) {
-                Text(row.category.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-                Text(if (current) budgetStatusText(s) else if (s.level == BudgetLevel.OVER) overText(s) else "Sisa ${formatRupiah(s.remaining)}", style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.clickable(onClick = onEdit)) {
-                Text(formatRupiah(s.spent), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (s.level == BudgetLevel.OVER) colors.statusOverdue else colors.onSurface)
-                Text("dari ${formatRupiah(s.limit)} ✎", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(row.category.name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, modifier = Modifier.weight(1f))
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.clickable(onClick = onEdit).semantics { contentDescription = "Ubah anggaran ${row.category.name}" },
+            ) {
+                Text(formatRupiah(s.spent), style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 15.sp), color = if (s.level == BudgetLevel.OVER) colors.statusOverdue else colors.onSurface)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("dari ${formatRupiah(s.limit)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Icon(Icons.Default.Edit, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 2.dp).size(12.dp))
+                }
             }
         }
+        Text(
+            if (current) budgetStatusText(s) else if (s.level == BudgetLevel.OVER) overText(s) else "Sisa ${formatRupiah(s.remaining)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = color,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 44.dp, top = Spacing.xs),
+        )
         PaceBar(s.spent.toFloat() / s.limit, color, colors.usageTrack, marker, colors.onSurface, Modifier.padding(top = Spacing.s))
     }
 }
@@ -272,7 +295,7 @@ fun BudgetEditorSheet(initialCategoryId: String?, month: YearMonth, onDone: () -
     var pickCategory by remember { mutableStateOf(initialCategoryId == null) }
     // Same as the quick-add sheet: no stretch overscroll that fights the sheet drag.
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
-        ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = colors.surface, contentColor = colors.onSurface) {
+        ModalBottomSheet(onDismissRequest = onDone, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l), containerColor = colors.surface, contentColor = colors.onSurface) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Spacing.l).padding(bottom = Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 val cat = categories.firstOrNull { it.id == vm.categoryId }
                 Text("Anggaran ${monthLabel(month)}", style = MaterialTheme.typography.titleLarge)

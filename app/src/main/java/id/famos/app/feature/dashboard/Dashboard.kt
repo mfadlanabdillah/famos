@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
@@ -239,14 +241,14 @@ fun DashboardScreen(
         ) {
             item {
                 val t = state.today
-                Column(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.m)) {
+                Column(Modifier.padding(start = Spacing.l, end = Spacing.l, top = Spacing.l)) {
                     Text(
-                        "${DAY_NAMES[t.dayOfWeek.value - 1]}, ${formatDate(t)}",
-                        style = MaterialTheme.typography.bodySmall, color = FamosTheme.colors.onSurfaceVariant,
+                        "${DAY_NAMES[t.dayOfWeek.value - 1].uppercase()}, ${formatDate(t).uppercase()}",
+                        style = id.famos.app.core.ui.theme.FileLabelStyle, color = FamosTheme.colors.onSurfaceVariant,
                     )
                     Text(
                         remember(resumeTick) { vm.greetingText() },
-                        fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = FamosTheme.colors.onSurface,
+                        style = MaterialTheme.typography.titleLarge, color = FamosTheme.colors.onSurface,
                     )
                 }
             }
@@ -294,7 +296,7 @@ fun DashboardScreen(
     StockActionHost(stockActions, snackbar)
 
     if (permissionSheet) {
-        ModalBottomSheet(onDismissRequest = { permissionSheet = false }, containerColor = FamosTheme.colors.surface, contentColor = FamosTheme.colors.onSurface) {
+        ModalBottomSheet(onDismissRequest = { permissionSheet = false }, shape = RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l), containerColor = FamosTheme.colors.surface, contentColor = FamosTheme.colors.onSurface) {
             Column(Modifier.padding(horizontal = Spacing.l).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
                 Text("Izin yang perlu diaktifkan", style = MaterialTheme.typography.titleLarge)
                 fixes.forEach { fix ->
@@ -322,6 +324,7 @@ private fun Hero(
     onOpenFinance: () -> Unit,
     onOpenAi: () -> Unit,
 ) {
+    val colors = FamosTheme.colors
     val thisMonth = months.lastOrNull()?.second ?: MonthSummary(0, 0)
     HeroCard(
         caption = "Saldo semua dompet",
@@ -333,14 +336,14 @@ private fun Hero(
             ExpenseSparkline(months.map { it.second.expense }, Modifier.weight(1f))
             Spacer(Modifier.width(Spacing.l))
             Column(horizontalAlignment = Alignment.End) {
-                Text(MONTH_NAMES[(months.lastOrNull()?.first?.monthValue ?: 1) - 1], color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                Text("▲ ${formatRupiah(thisMonth.income)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
-                Text("▼ ${formatRupiah(thisMonth.expense)}", color = Color.White, style = MaterialTheme.typography.labelLarge)
+                Text(MONTH_NAMES[(months.lastOrNull()?.first?.monthValue ?: 1) - 1].uppercase(), color = colors.onSurfaceVariant, style = id.famos.app.core.ui.theme.FileLabelStyle)
+                Text("▲ ${formatRupiah(thisMonth.income)}", color = colors.statusOk, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp))
+                Text("▼ ${formatRupiah(thisMonth.expense)}", color = colors.statusOverdue, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp))
             }
         }
         id.famos.app.core.ui.components.CappedFontScale {
             Row(Modifier.padding(top = Spacing.m), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                HeroPill("✨ Analisis AI", onOpenAi)
+                HeroPill("Analisis AI", onOpenAi)
                 HeroPill("Keuangan ›", onOpenFinance)
             }
         }
@@ -349,12 +352,14 @@ private fun Hero(
 
 @Composable
 private fun HeroPill(text: String, onClick: () -> Unit) {
+    val colors = FamosTheme.colors
     Box(
         Modifier.clip(RoundedCornerShape(Radius.s))
-            .background(Color.White.copy(alpha = 0.22f))
+            .background(colors.usageTrack)
+            .border(1.dp, colors.rule, RoundedCornerShape(Radius.s))
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
-    ) { Text(text, color = Color.White, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
+    ) { Text(text, color = colors.folder, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false) }
 }
 
 @Composable
@@ -363,12 +368,13 @@ private fun PermissionRow(count: Int, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs)
             .clip(RoundedCornerShape(Radius.s))
-            .background(colors.stock.container)
+            .background(colors.paper)
+            .border(1.dp, colors.stock.fg.copy(alpha = 0.4f), RoundedCornerShape(Radius.s))
             .clickable(onClick = onClick)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("⚠ $count izin perlu diaktifkan", color = colors.stock.onContainer, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text("IZIN · $count PERLU DIAKTIFKAN", color = colors.stock.fg, style = id.famos.app.core.ui.theme.FileLabelStyle, modifier = Modifier.weight(1f))
         Text("›", color = colors.stock.onContainer, fontSize = 20.sp)
     }
 }
@@ -403,16 +409,21 @@ private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, o
         )
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
-            Text(item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(status, style = MaterialTheme.typography.labelLarge, color = colors.due(days))
-                val extra = listOfNotNull(if (days !in -1..1) formatDate(item.dueDate) else null, item.amount?.let(::formatRupiah))
-                if (extra.isNotEmpty()) {
-                    Text(" · ${extra.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(
+                    item.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface,
+                    modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                Text(formatDate(item.dueDate), style = id.famos.app.core.ui.theme.MonoTextStyle, color = colors.onSurfaceVariant)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(status.uppercase(), style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.due(days), modifier = Modifier.weight(1f))
+                item.amount?.let {
+                    Text(formatRupiah(it), style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 13.sp), color = colors.onSurface)
                 }
             }
         }
-        Spacer(Modifier.height(Spacing.xs))
+        Spacer(Modifier.width(Spacing.s))
         CheckButton("${item.refType.actionLabel()} ${item.title}", { onComplete(item) })
     }
 }
@@ -421,40 +432,37 @@ private fun DueRow(item: DueItem, today: LocalDate, onOpen: (DueItem) -> Unit, o
 private fun BudgetAttentionCard(rows: List<BudgetRow>, onOpen: () -> Unit) {
     val colors = FamosTheme.colors
     val worst = rows.first().status
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs).clip(RoundedCornerShape(Radius.m))
-            .background(colors.surface).clickable(onClick = onOpen).padding(Spacing.m),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    id.famos.app.core.ui.components.PaperSheet(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs).clickable(onClick = onOpen)) {
+        Column(Modifier.padding(Spacing.m)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${rows.size} anggaran perlu perhatian", style = id.famos.app.core.ui.theme.FileLabelStyle,
+                    color = budgetColor(worst, colors), modifier = Modifier.weight(1f),
+                )
+                Text("Lihat ›", style = MaterialTheme.typography.labelLarge, color = colors.folder, modifier = Modifier.padding(start = Spacing.s))
+            }
             Text(
-                "⚠ ${rows.size} anggaran perlu perhatian", style = MaterialTheme.typography.titleMedium,
-                color = budgetColor(worst, colors), modifier = Modifier.weight(1f),
+                rows.take(3).joinToString(" · ") { r ->
+                    if (r.status.level == BudgetLevel.OVER) "${r.category.name} ${overText(r.status).lowercase()}"
+                    else "${r.category.name} ${r.status.percent}%" + (r.status.runOutDay?.let { ", habis ±tgl $it" } ?: "")
+                },
+                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.xs),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
-            Text("Lihat ›", style = MaterialTheme.typography.labelLarge, color = colors.primary)
         }
-        Text(
-            rows.take(3).joinToString(" · ") { r ->
-                if (r.status.level == BudgetLevel.OVER) "${r.category.name} ${overText(r.status).lowercase()}"
-                else "${r.category.name} ${r.status.percent}%" + (r.status.runOutDay?.let { ", habis ±tgl $it" } ?: "")
-            },
-            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.xs),
-            maxLines = 2, overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
 @Composable
 private fun ReportReadyCard(month: java.time.YearMonth, onOpen: () -> Unit) {
     val colors = FamosTheme.colors
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = Spacing.xs).clip(RoundedCornerShape(Radius.m))
-            .background(colors.surface).clickable(onClick = onOpen).padding(Spacing.m),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("📊 Laporan ${id.famos.app.feature.finance.monthLabel(month)} siap", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
-            Text("Waktunya ngobrol bulanan berdua", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    id.famos.app.core.ui.components.PaperSheet(Modifier.padding(horizontal = Spacing.m, vertical = Spacing.xs).clickable(onClick = onOpen)) {
+        Row(Modifier.padding(Spacing.m), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("LAPORAN ${id.famos.app.feature.finance.monthLabel(month).uppercase()}", style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.onSurfaceVariant)
+                Text("Laporan siap dibahas berdua", style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            }
+            Text("Buka ›", style = MaterialTheme.typography.labelLarge, color = colors.folder)
         }
-        Text("Buka ›", style = MaterialTheme.typography.labelLarge, color = colors.primary)
     }
 }

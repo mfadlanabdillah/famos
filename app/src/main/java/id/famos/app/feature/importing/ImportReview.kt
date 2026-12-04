@@ -161,7 +161,7 @@ private fun ImportRowView(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 2.dp).clip(RoundedCornerShape(Radius.s)).background(colors.surface),
     ) {
         Row(Modifier.clickable(onClick = onOpen).padding(horizontal = Spacing.m, vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(icon, fontSize = 17.sp) }
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(icon, fontSize = 17.sp) }
             Spacer(Modifier.width(Spacing.m))
             Column(Modifier.weight(1f)) {
                 Text(row.counterparty ?: if (row.isTransfer) "Transfer" else "Tanpa keterangan", style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)

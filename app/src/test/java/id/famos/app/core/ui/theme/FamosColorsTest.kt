@@ -9,10 +9,10 @@ import org.junit.Test
 
 class FamosColorsTest {
     @Test fun categoryPerRefType() {
-        assertEquals(Color(0xFFE5594F), LightFamosColors.category(RefType.BILL).fg)
-        assertEquals(Color(0xFFF2B705), LightFamosColors.category(RefType.STOCK).fg)
-        assertEquals(Color(0xFF1FA2E0), LightFamosColors.category(RefType.ASSET).fg)
-        assertEquals(Color(0xFFFFD24D), DarkFamosColors.category(RefType.STOCK).fg)
+        assertEquals(Color(0xFFB3261E), LightFamosColors.category(RefType.BILL).fg)
+        assertEquals(Color(0xFF8A6410), LightFamosColors.category(RefType.STOCK).fg)
+        assertEquals(Color(0xFF1F4E79), LightFamosColors.category(RefType.ASSET).fg)
+        assertEquals(Color(0xFFE0B64D), DarkFamosColors.category(RefType.STOCK).fg)
     }
 
     @Test fun usageLevelColors() {

@@ -44,6 +44,7 @@ private fun rememberGrow(): Float {
 @Composable
 fun ExpenseSparkline(values: List<Long>, modifier: Modifier = Modifier, height: Dp = 34.dp) {
     val grow = rememberGrow()
+    val colors = FamosTheme.colors
     val max = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
     Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = "Grafik pengeluaran ${values.size} bulan" }) {
         if (values.isEmpty()) return@Canvas
@@ -52,9 +53,9 @@ fun ExpenseSparkline(values: List<Long>, modifier: Modifier = Modifier, height: 
         values.forEachIndexed { i, v ->
             val h = (size.height * (v.toFloat() / max) * grow).coerceAtLeast(3.dp.toPx())
             val last = i == values.lastIndex
-            drawRoundRect(
-                Color.White.copy(alpha = if (last) 1f else 0.45f),
-                Offset(i * (w + gap), size.height - h), Size(w, h), CornerRadius(4.dp.toPx()),
+            drawRect(
+                if (last) colors.document else colors.folder.copy(alpha = 0.45f),
+                Offset(i * (w + gap), size.height - h), Size(w, h),
             )
         }
     }
@@ -86,7 +87,7 @@ fun ExpenseChart(months: List<MonthExpense>, selected: Int, onSelect: (Int) -> U
                     bottom -= h
                 }
             }
-            if (m.total == 0L) drawRoundRect(colors.usageTrack, Offset(x, size.height - 3.dp.toPx()), Size(w, 3.dp.toPx()), CornerRadius(2f))
+            if (m.total == 0L) drawRect(colors.usageTrack, Offset(x, size.height - 3.dp.toPx()), Size(w, 3.dp.toPx()))
         }
     }
     Row(Modifier.fillMaxWidth()) {

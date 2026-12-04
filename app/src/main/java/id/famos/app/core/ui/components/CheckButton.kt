@@ -7,7 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -30,11 +30,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.famos.app.core.ui.rememberAnimationsEnabled
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Radius
 import kotlinx.coroutines.delay
 
 /**
- * Round ✓ action for list rows. On tap it fills green with a confirm haptic, then calls [onClick]
- * (after a short delay so the feedback is visible). [label] is the accessibility description.
+ * Square ✓ action for list rows. On tap it fills with the folder green and a confirm haptic, then
+ * calls [onClick] after a short delay so the feedback is visible. [label] is the accessibility description.
  */
 @Composable
 fun CheckButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -43,7 +44,7 @@ fun CheckButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifie
     val animate = rememberAnimationsEnabled()
     var done by remember { mutableStateOf(false) }
     val fill by animateColorAsState(if (done) colors.statusOk else Color.Transparent, tween(if (animate) 200 else 0), label = "check-fill")
-    val tint by animateColorAsState(if (done) Color.White else colors.primary, tween(if (animate) 200 else 0), label = "check-tint")
+    val tint by animateColorAsState(if (done) colors.onPrimary else colors.folder, tween(if (animate) 200 else 0), label = "check-tint")
     LaunchedEffect(done) {
         if (done) {
             if (animate) delay(250)
@@ -53,10 +54,10 @@ fun CheckButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifie
     }
     Box(
         modifier
-            .size(40.dp)
-            .clip(CircleShape)
+            .size(48.dp)
+            .clip(RoundedCornerShape(Radius.s))
             .background(fill)
-            .border(2.dp, if (done) colors.statusOk else colors.outline, CircleShape)
+            .border(1.5.dp, if (done) colors.statusOk else colors.outline, RoundedCornerShape(Radius.s))
             .clickable {
                 if (!done) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,9 +44,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import id.famos.app.core.di.AppContainer
 import id.famos.app.core.ui.components.GhostButton
+import id.famos.app.core.ui.components.FileFilterChip
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.famosViewModel
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -125,8 +128,8 @@ fun SignInScreen(onDone: () -> Unit) {
             PrimaryButton("Lanjut dengan Google", { context.findActivity()?.let(vm::google) }, Modifier.fillMaxWidth(), enabled = !vm.busy)
             HorizontalDivider()
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                FilterChip(!register, { register = false }, label = { Text("Masuk dengan email") })
-                FilterChip(register, { register = true }, label = { Text("Daftar") })
+                FileFilterChip(!register, { register = false }) { Text("Masuk dengan email") }
+                FileFilterChip(register, { register = true }) { Text("Daftar") }
             }
             if (register) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nama") }, singleLine = true, modifier = Modifier.fillMaxWidth())

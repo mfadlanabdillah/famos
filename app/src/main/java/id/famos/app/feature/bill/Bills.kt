@@ -2,6 +2,7 @@ package id.famos.app.feature.bill
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -72,11 +75,13 @@ import id.famos.app.core.ui.relativeDays
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.FileFilterChip
 import id.famos.app.core.ui.components.AccentFab
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.components.StatusCard
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -112,6 +117,7 @@ fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composa
     val vm = famosViewModel { BillListViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val today = vm.today()
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
     Scaffold(
         topBar = topBar,
         floatingActionButton = { AccentFab(onClick = onAdd, contentDescription = "Tambah tagihan", label = "Tagihan") },
@@ -127,15 +133,21 @@ fun BillListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Composa
                         CategoryBadge(colors.bill, icon = Icons.AutoMirrored.Filled.ReceiptLong)
                         Spacer(Modifier.width(Spacing.m))
                         Column(Modifier.weight(1f)) {
-                            Text(row.bill.name, style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                "${formatRupiah(row.bill.amount)} · ${intervalLabel(row.bill.intervalMonths)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant,
-                            )
-                            Text(formatDate(row.due), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            Text(row.bill.name, style = MaterialTheme.typography.titleMedium, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
+                            if (large) {
+                                Text(formatRupiah(row.bill.amount), style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 14.sp), color = colors.onSurface)
+                                Text("${intervalLabel(row.bill.intervalMonths)} · ${formatDate(row.due)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                                DueBadge(daysBetween(today, row.due))
+                            } else {
+                                Text(
+                                    "${formatRupiah(row.bill.amount)} · ${intervalLabel(row.bill.intervalMonths)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.onSurfaceVariant,
+                                )
+                                Text(formatDate(row.due), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            }
                         }
-                        DueBadge(daysBetween(today, row.due))
+                        if (!large) DueBadge(daysBetween(today, row.due))
                     }
                 }
             }
@@ -295,10 +307,11 @@ fun BillFormScreen(id: String?, onBack: () -> Unit) {
             DateField("Jatuh tempo pertama", f.firstDueDate, { vm.update(f.copy(firstDueDate = it)) })
             Text("Frekuensi", style = MaterialTheme.typography.labelLarge)
             EqualGrid(listOf(1, 3, 6, 12), 2, horizontalSpacing = 8.dp, verticalSpacing = 0.dp) { m, cellModifier ->
-                FilterChip(
-                    selected = f.intervalMonths == m.toString(), onClick = { vm.update(f.copy(intervalMonths = m.toString())) },
-                    label = { Text(intervalLabel(m), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, modifier = cellModifier,
-                )
+                FileFilterChip(
+                    selected = f.intervalMonths == m.toString(),
+                    onClick = { vm.update(f.copy(intervalMonths = m.toString())) },
+                    modifier = cellModifier,
+                ) { Text(intervalLabel(m), Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }
             }
             FormTextField(f.intervalMonths, { vm.update(f.copy(intervalMonths = it)) }, "Interval (bulan)", f.errors["interval"], number = true)
             FormTextField(f.accountRef, { vm.update(f.copy(accountRef = it)) }, "Rekening / ID pelanggan (opsional)")

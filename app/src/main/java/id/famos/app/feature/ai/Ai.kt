@@ -54,6 +54,9 @@ import id.famos.app.core.ui.EmptyState
 import id.famos.app.core.ui.Markdown
 import id.famos.app.core.ui.SectionHeader
 import id.famos.app.core.ui.components.CategoryChip
+import id.famos.app.core.ui.components.FolderTab
+import id.famos.app.core.ui.components.PaperSheet
+import id.famos.app.core.ui.components.Stamp
 import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
@@ -183,9 +186,30 @@ fun AiScreen(onBack: () -> Unit, onOpenSettings: () -> Unit) {
     ) { padding ->
         when (vm.hasKey) {
             null -> Unit
-            false -> Column(Modifier.fillMaxSize().padding(padding), horizontalAlignment = Alignment.CenterHorizontally) {
-                EmptyState("Isi API key di Atur → AI untuk memakai analisis AI.", Modifier.weight(1f))
-                PrimaryButton("Buka Atur → AI", onOpenSettings, Modifier.padding(Spacing.xl))
+            false -> Column(
+                Modifier.fillMaxSize().padding(padding).padding(Spacing.m),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                FolderTab("Analisis AI")
+                PaperSheet {
+                    Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            Text(
+                                "API key belum diisi",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = FamosTheme.colors.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Stamp("Belum aktif")
+                        }
+                        Text(
+                            "Isi API key di Atur → AI untuk memakai analisis dan chat. Data hanya dikirim setelah kamu menyetujui.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = FamosTheme.colors.onSurfaceVariant,
+                        )
+                        PrimaryButton("Buka Atur → AI", onOpenSettings, Modifier.fillMaxWidth())
+                    }
+                }
             }
             true -> Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
                 LazyColumn(Modifier.weight(1f), state = listState, contentPadding = PaddingValues(vertical = Spacing.s)) {

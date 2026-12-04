@@ -15,11 +15,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -57,21 +56,24 @@ inline fun <reified VM : ViewModel> famosViewModel(key: String? = null, crossinl
 
 @Composable
 fun SectionHeader(title: String, count: Int? = null, modifier: Modifier = Modifier) {
-    Text(
-        text = if (count != null) "$title ($count)" else title,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+    Column(modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(
+            text = if (count != null) "$title ($count)" else title,
+            style = id.famos.app.core.ui.theme.FileLabelStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
 }
 
 @Composable
 fun WarningBanner(text: String, action: String? = null, onAction: () -> Unit = {}) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        ),
+    androidx.compose.material3.Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(id.famos.app.core.ui.theme.Radius.m),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -110,7 +112,7 @@ fun ConfirmDialog(
 @Composable
 fun LabeledValue(label: String, value: String) {
     Column(Modifier.padding(vertical = 4.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label.uppercase(), style = id.famos.app.core.ui.theme.FileLabelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
@@ -198,7 +200,7 @@ fun DateField(label: String, date: LocalDate, onChange: (LocalDate) -> Unit, mod
 @Composable
 fun DueBadge(days: Long) {
     val color = id.famos.app.core.ui.theme.FamosTheme.colors.due(days)
-    Text(relativeDays(days), color = color, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+    Text(relativeDays(days).uppercase(), color = color, style = id.famos.app.core.ui.theme.FileLabelStyle, fontWeight = FontWeight.SemiBold)
 }
 
 val ScreenPadding = Arrangement.spacedBy(12.dp)

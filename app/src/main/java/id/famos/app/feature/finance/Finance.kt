@@ -1,9 +1,11 @@
 package id.famos.app.feature.finance
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,12 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -27,9 +31,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,49 +222,53 @@ fun TransactionRowView(row: id.famos.app.core.db.TransactionRow, categories: Map
     val text = describe(row, categories, wallets, colors)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Spacing.m, vertical = 2.dp)
-            .clip(RoundedCornerShape(Radius.s)).background(colors.surface).clickable(onClick = onClick)
+            .clip(RoundedCornerShape(Radius.s)).background(colors.paper)
+            .border(1.dp, colors.rule, RoundedCornerShape(Radius.s)).clickable(onClick = onClick)
             .padding(horizontal = Spacing.m, vertical = Spacing.s),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(text.icon, fontSize = 17.sp) }
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(Radius.s)).background(colors.usageTrack), contentAlignment = Alignment.Center) { Text(text.icon, fontSize = 17.sp) }
         Spacer(Modifier.width(Spacing.m))
         Column(Modifier.weight(1f)) {
             Text(text.title, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(text.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(text.amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = text.color)
+        Text(text.amount, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 15.sp), color = text.color)
     }
 }
 
 @Composable
 private fun MonthCard(month: YearMonth, summary: MonthSummary?, onPrev: () -> Unit, onNext: () -> Unit, onReport: () -> Unit) {
     val s = summary ?: MonthSummary(0, 0)
-    Column(
-        Modifier.fillMaxWidth().padding(Spacing.m).clip(RoundedCornerShape(Radius.l)).background(FamosTheme.colors.gradient).padding(Spacing.l),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onPrev).padding(end = Spacing.m))
-            Text(monthLabel(month), color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Text("›", color = Color.White, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
-        }
-        Text("Sisa bulan ini", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium)
-        Text(formatSigned(rememberCountUp(s.remainder)), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        FlowRow(Modifier.padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
-            Text("▲ Masuk ${formatRupiah(s.income)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
-            Text("▼ Keluar ${formatRupiah(s.expense)}", color = Color.White, style = MaterialTheme.typography.bodySmall, softWrap = false)
-        }
-        s.spentPercent?.let { pct ->
-            Box(Modifier.padding(top = Spacing.s).fillMaxWidth().size(height = 7.dp, width = 0.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.3f))) {
-                Box(Modifier.fillMaxWidth((pct / 100f).coerceIn(0f, 1f)).size(height = 7.dp, width = 0.dp).clip(RoundedCornerShape(50)).background(Color.White))
+    val colors = FamosTheme.colors
+    Column(Modifier.fillMaxWidth().padding(Spacing.m)) {
+        id.famos.app.core.ui.components.FolderTab("Ringkasan")
+        id.famos.app.core.ui.components.PaperSheet {
+            Column(Modifier.padding(Spacing.l)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", color = colors.document, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onPrev).padding(end = Spacing.m))
+                    Text(monthLabel(month).uppercase(), style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    Text("›", color = colors.document, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onNext).padding(start = Spacing.m))
+                }
+                Text("SISA BULAN INI", style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.onSurfaceVariant)
+                id.famos.app.core.ui.components.LedgerAmount(formatSigned(rememberCountUp(s.remainder)))
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(Modifier.padding(top = Spacing.xs), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    Text("▲ Masuk ${formatRupiah(s.income)}", color = colors.statusOk, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp), softWrap = false)
+                    Text("▼ Keluar ${formatRupiah(s.expense)}", color = colors.statusOverdue, style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 12.sp), softWrap = false)
+                }
+                s.spentPercent?.let { pct ->
+                    Box(Modifier.padding(top = Spacing.s).fillMaxWidth().height(6.dp).background(colors.usageTrack)) {
+                        Box(Modifier.fillMaxWidth((pct / 100f).coerceIn(0f, 1f)).height(6.dp).background(colors.folder))
+                    }
+                    Text("$pct% pemasukan terpakai", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
+                }
+                Text(
+                    "Laporan ›", color = colors.document, style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = Spacing.s).clickable(onClick = onReport).padding(vertical = Spacing.xs),
+                )
             }
-            Text("$pct% pemasukan terpakai", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
         }
-        Text(
-            "📊 Laporan ›", color = Color.White, style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.padding(top = Spacing.s).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.2f))
-                .clickable(onClick = onReport).padding(horizontal = Spacing.m, vertical = Spacing.xs),
-        )
     }
 }
 
@@ -278,12 +288,15 @@ private fun WalletsTab(header: @Composable () -> Unit, onOpen: (String) -> Unit,
         val archived = list.filter { it.wallet.archived }
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             item {
-                Column(
-                    Modifier.fillMaxWidth().padding(Spacing.m).clip(RoundedCornerShape(Radius.l)).background(colors.gradient).padding(Spacing.l),
-                ) {
-                    Text("Total saldo", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
-                    Text(formatRupiah(rememberCountUp(active.sumOf { it.balance })), color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("${active.size} dompet aktif", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.fillMaxWidth().padding(Spacing.m)) {
+                    id.famos.app.core.ui.components.FolderTab("Dompet Aktif")
+                    id.famos.app.core.ui.components.PaperSheet {
+                        Column(Modifier.padding(Spacing.l)) {
+                            Text("Total saldo", style = id.famos.app.core.ui.theme.FileLabelStyle, color = colors.onSurfaceVariant)
+                            id.famos.app.core.ui.components.LedgerAmount(formatRupiah(rememberCountUp(active.sumOf { it.balance })))
+                            Text("${active.size} dompet aktif", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
             item { WalletGroup(active, onOpen) }
@@ -314,22 +327,42 @@ private fun WalletGroup(list: List<WalletBalance>, onOpen: (String) -> Unit) {
     val colors = FamosTheme.colors
     InfoCard(Modifier) {
         list.forEachIndexed { i, wb ->
-            Row(
+            BoxWithConstraints(
                 Modifier.fillMaxWidth().clickable { onOpen(wb.wallet.id) }.padding(vertical = Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                CategoryBadge(colors.service.copy(container = colors.usageTrack), emoji = wb.wallet.icon)
-                Spacer(Modifier.width(Spacing.m))
-                Column(Modifier.weight(1f)) {
-                    Text(wb.wallet.name, style = MaterialTheme.typography.titleMedium)
-                    Text(wb.wallet.type.label(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                val stacked = maxWidth < 330.dp || LocalDensity.current.fontScale > 1.2f
+                if (stacked) {
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CategoryBadge(colors.service.copy(container = colors.usageTrack), emoji = wb.wallet.icon)
+                            Spacer(Modifier.width(Spacing.m))
+                            Column(Modifier.weight(1f)) {
+                                Text(wb.wallet.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(wb.wallet.type.label(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            }
+                        }
+                        Text(
+                            formatRupiah(wb.balance), modifier = Modifier.fillMaxWidth().padding(start = 52.dp, top = Spacing.xs),
+                            style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 15.sp), textAlign = TextAlign.End,
+                            color = if (wb.balance < 0) colors.statusOverdue else colors.onSurface,
+                        )
+                    }
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CategoryBadge(colors.service.copy(container = colors.usageTrack), emoji = wb.wallet.icon)
+                        Spacer(Modifier.width(Spacing.m))
+                        Column(Modifier.weight(1f)) {
+                            Text(wb.wallet.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(wb.wallet.type.label(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        Text(
+                            formatRupiah(wb.balance), style = id.famos.app.core.ui.theme.MoneyTextStyle.copy(fontSize = 15.sp),
+                            color = if (wb.balance < 0) colors.statusOverdue else colors.onSurface,
+                        )
+                    }
                 }
-                Text(
-                    formatRupiah(wb.balance), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                    color = if (wb.balance < 0) colors.statusOverdue else colors.onSurface,
-                )
             }
-            if (i < list.lastIndex) Spacer(Modifier.size(Spacing.xs))
+            if (i < list.lastIndex) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(start = 52.dp))
         }
         if (list.isEmpty()) Text("Belum ada dompet", color = colors.onSurfaceVariant)
     }

@@ -150,30 +150,37 @@ fun FamosNav(deepLink: DeepLink?, onDeepLinkHandled: () -> Unit) {
                 enter = expandVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), expandFrom = Alignment.Top) + fadeIn(tween(if (animations) NavMotion.DEPTH_MS else 0)),
                 exit = shrinkVertically(tween(if (animations) NavMotion.DEPTH_MS else 0), shrinkTowards = Alignment.Top) + fadeOut(tween(if (animations) NavMotion.DEPTH_MS else 0)),
             ) {
-                id.famos.app.core.ui.components.CappedFontScale { NavigationBar(containerColor = FamosTheme.colors.surface) {
-                    val itemColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = FamosTheme.colors.onPrimary,
-                        selectedTextColor = FamosTheme.colors.primary,
-                        indicatorColor = FamosTheme.colors.primary,
-                    )
-                    TABS.take(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
+                id.famos.app.core.ui.components.CappedFontScale {
+                    androidx.compose.foundation.layout.Column {
+                        androidx.compose.material3.HorizontalDivider(color = FamosTheme.colors.rule)
+                        NavigationBar(containerColor = FamosTheme.colors.paper) {
+                            val itemColors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = FamosTheme.colors.folder,
+                                selectedTextColor = FamosTheme.colors.folder,
+                                unselectedIconColor = FamosTheme.colors.onSurfaceVariant,
+                                unselectedTextColor = FamosTheme.colors.onSurfaceVariant,
+                                indicatorColor = Color.Transparent,
+                            )
+                            TABS.take(2).forEach { tab ->
+                                NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
+                            }
+                            NavigationBarItem(
+                                selected = false,
+                                onClick = { quickAdd = NEW_TX + System.nanoTime() },
+                                icon = {
+                                    Box(
+                                        Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(FamosTheme.colors.stamp),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Icon(Icons.Default.Add, contentDescription = "Catat transaksi", tint = FamosTheme.colors.onAccent) }
+                                },
+                                colors = itemColors,
+                            )
+                            TABS.drop(2).forEach { tab ->
+                                NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
+                            }
+                        }
                     }
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { quickAdd = NEW_TX + System.nanoTime() },
-                        icon = {
-                            Box(
-                                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(FamosTheme.colors.accent),
-                                contentAlignment = Alignment.Center,
-                            ) { Icon(Icons.Default.Add, contentDescription = "Catat transaksi", tint = FamosTheme.colors.onAccent) }
-                        },
-                        colors = itemColors,
-                    )
-                    TABS.drop(2).forEach { tab ->
-                        NavigationBarItem(route == tab.route, { nav.openTab(tab.route) }, { TabIcon(tab, if (tab.route == "finance") pendingImports else 0) }, label = { id.famos.app.core.ui.components.FitLabel(tab.label, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, minSize = 8f) }, colors = itemColors)
-                    }
-                } }
+                }
             }
         },
     ) { padding ->

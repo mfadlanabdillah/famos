@@ -13,33 +13,47 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import id.famos.app.core.ui.theme.FamosColors
 import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Spacing
 
 enum class IllustrationKind { ALL_CLEAR, NO_STOCK, NO_ITEMS, EMPTY_HISTORY }
 
-/** Small Compose-drawn illustration in theme colours (no image assets). */
+/** A drawn household file: folder, sheet, ruled lines, and a category-coloured tab. */
 @Composable
 fun Illustration(kind: IllustrationKind, modifier: Modifier = Modifier) {
     val c = FamosTheme.colors
-    Canvas(modifier.size(120.dp)) {
-        drawCircle(c.usageTrack, radius = size.minDimension * 0.46f)
-        when (kind) {
-            IllustrationKind.ALL_CLEAR -> allClear(c)
-            IllustrationKind.NO_STOCK -> box(c)
-            IllustrationKind.NO_ITEMS -> house(c)
-            IllustrationKind.EMPTY_HISTORY -> clipboard(c)
+    Canvas(modifier.size(132.dp)) {
+        val w = size.width
+        val h = size.height
+        val left = w * 0.10f
+        val top = h * 0.30f
+        val folderW = w * 0.80f
+        val folderH = h * 0.48f
+        val paperLeft = w * 0.18f
+        val paperTop = h * 0.36f
+        val paperW = w * 0.64f
+        val paperH = h * 0.34f
+
+        val tabColor = when (kind) {
+            IllustrationKind.ALL_CLEAR -> c.statusOk
+            IllustrationKind.NO_STOCK -> c.stock.fg
+            IllustrationKind.NO_ITEMS -> c.document
+            IllustrationKind.EMPTY_HISTORY -> c.onSurfaceVariant
+        }
+        drawRoundRect(tabColor, Offset(left, h * 0.21f), Size(w * 0.36f, h * 0.14f), CornerRadius(3f))
+        drawRoundRect(c.folder, Offset(left, top), Size(folderW, folderH), CornerRadius(4f))
+        drawRoundRect(c.paper, Offset(paperLeft, paperTop), Size(paperW, paperH), CornerRadius(2f))
+        drawRoundRect(c.rule, Offset(paperLeft, paperTop), Size(paperW, paperH), CornerRadius(2f), style = Stroke(1.5f))
+        repeat(3) { i ->
+            val y = paperTop + paperH * (0.28f + i * 0.18f)
+            drawLine(c.rule, Offset(paperLeft + paperW * 0.12f, y), Offset(paperLeft + paperW * 0.88f, y), strokeWidth = 1.5f)
         }
     }
 }
+
 
 /** Illustration with a message, used for empty screens. */
 @Composable
@@ -48,58 +62,5 @@ fun IllustratedEmpty(kind: IllustrationKind, title: String, body: String? = null
         Illustration(kind)
         Text(title, style = MaterialTheme.typography.titleMedium, color = FamosTheme.colors.onSurface, textAlign = TextAlign.Center, modifier = Modifier.padding(top = Spacing.m))
         if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = FamosTheme.colors.onSurfaceVariant, textAlign = TextAlign.Center)
-    }
-}
-
-private fun DrawScope.allClear(c: FamosColors) {
-    val r = size.minDimension * 0.28f
-    drawCircle(Brush.linearGradient(listOf(c.gradientStart, c.gradientEnd)), radius = r, center = center)
-    val p = Path().apply {
-        moveTo(center.x - r * 0.45f, center.y + r * 0.02f)
-        lineTo(center.x - r * 0.1f, center.y + r * 0.36f)
-        lineTo(center.x + r * 0.48f, center.y - r * 0.3f)
-    }
-    drawPath(p, androidx.compose.ui.graphics.Color.White, style = Stroke(width = r * 0.18f, cap = StrokeCap.Round))
-    listOf(Offset(0.2f, 0.25f), Offset(0.82f, 0.3f), Offset(0.78f, 0.8f)).forEachIndexed { i, o ->
-        drawCircle(if (i == 1) c.stock.fg else c.bill.fg, radius = size.minDimension * 0.03f, center = Offset(size.width * o.x, size.height * o.y))
-    }
-}
-
-private fun DrawScope.box(c: FamosColors) {
-    val w = size.width * 0.5f
-    val h = size.height * 0.36f
-    val left = (size.width - w) / 2
-    val top = size.height * 0.36f
-    drawRoundRect(c.stock.fg, Offset(left, top), Size(w, h), CornerRadius(12f))
-    drawRoundRect(c.stock.container, Offset(left - w * 0.06f, top - h * 0.3f), Size(w * 1.12f, h * 0.34f), CornerRadius(10f))
-    drawLine(c.stock.onContainer, Offset(size.width / 2, top - h * 0.3f), Offset(size.width / 2, top + h), strokeWidth = 6f)
-}
-
-private fun DrawScope.house(c: FamosColors) {
-    val w = size.width * 0.5f
-    val left = (size.width - w) / 2
-    val baseTop = size.height * 0.46f
-    val roof = Path().apply {
-        moveTo(left - w * 0.1f, baseTop)
-        lineTo(size.width / 2, size.height * 0.22f)
-        lineTo(left + w * 1.1f, baseTop)
-        close()
-    }
-    drawPath(roof, c.bill.fg)
-    drawRoundRect(c.service.fg, Offset(left, baseTop), Size(w, size.height * 0.3f), CornerRadius(8f))
-    drawRoundRect(c.surface, Offset(size.width / 2 - w * 0.12f, baseTop + size.height * 0.12f), Size(w * 0.24f, size.height * 0.18f), CornerRadius(6f))
-}
-
-private fun DrawScope.clipboard(c: FamosColors) {
-    val w = size.width * 0.42f
-    val h = size.height * 0.52f
-    val left = (size.width - w) / 2
-    val top = size.height * 0.26f
-    drawRoundRect(c.primary, Offset(left, top), Size(w, h), CornerRadius(14f))
-    drawRoundRect(c.surface, Offset(left + w * 0.1f, top + h * 0.12f), Size(w * 0.8f, h * 0.8f), CornerRadius(8f))
-    drawRoundRect(c.gradientEnd, Offset(size.width / 2 - w * 0.2f, top - h * 0.06f), Size(w * 0.4f, h * 0.14f), CornerRadius(8f))
-    repeat(3) { i ->
-        val y = top + h * (0.35f + i * 0.18f)
-        drawLine(c.usageTrack, Offset(left + w * 0.24f, y), Offset(left + w * 0.76f, y), strokeWidth = 7f, cap = StrokeCap.Round)
     }
 }

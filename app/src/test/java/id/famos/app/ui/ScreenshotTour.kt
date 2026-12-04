@@ -109,7 +109,7 @@ class ScreenshotTour {
         rule.onNodeWithText("Indomaret").performClick(); rule.waitForText("RINCIAN"); shot("${prefix}03-transaksi-detail")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.openTab("Keuangan", "Anggaran"); rule.waitForText("dari Rp600.000"); shot("${prefix}04a-keuangan-anggaran")
-        rule.onNodeWithText("dari Rp600.000 ✎").performClick(); rule.waitForText("Simpan anggaran"); shot("${prefix}04b-anggaran-atur")
+        rule.onNodeWithContentDescription("Ubah anggaran Transport").performClick(); rule.waitForText("Simpan anggaran"); shot("${prefix}04b-anggaran-atur")
         rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.Dismiss))[0]
             .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.Dismiss)
         rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size == 1 }
@@ -141,7 +141,7 @@ class ScreenshotTour {
         seed()
         tour("light-")
         rule.openTab("Beranda")
-        rule.onNodeWithText("✨ Analisis AI").performClick(); rule.waitForText("Isi API key"); shot("light-11-ai")
+        rule.onNodeWithText("Analisis AI").performClick(); rule.waitForText("Isi API key"); shot("light-11-ai")
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForText("Saldo semua dompet")
         rule.onNodeWithContentDescription("Tandai lunas IPL Cluster").performScrollTo().performClick(); rule.waitForText("✓ Tandai lunas"); shot("light-12-form-bayar")

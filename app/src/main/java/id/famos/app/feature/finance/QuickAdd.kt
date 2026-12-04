@@ -315,6 +315,7 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
         // Dragging is off: on some phones an upward swipe lifts the whole sheet and bounces it in a loop. Back or the scrim closes it.
         ModalBottomSheet(
             onDismissRequest = onDismiss, sheetState = sheet, sheetGesturesEnabled = false,
+            shape = RoundedCornerShape(topStart = Radius.l, topEnd = Radius.l),
             containerColor = colors.surface, contentColor = colors.onSurface,
         ) {
             if (!vm.loaded) return@ModalBottomSheet
@@ -332,14 +333,15 @@ fun QuickAddSheet(session: String, editId: String?, onDismiss: () -> Unit, onSav
                     } else {
                         Text("Transaksi otomatis dari riwayat tagihan/servis/stok", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                    Text(
+                    id.famos.app.core.ui.components.LedgerAmount(
                         formatRupiah(vm.total),
-                        fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                         color = if (vm.activeRow < 0) colors.onSurface else colors.onSurfaceVariant,
+                        maxSize = 32.sp,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().clickable { vm.activeRow = -1 }.semantics { contentDescription = "Nominal ${formatRupiah(vm.total)}" },
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-                        Pill(if (vm.date == LocalDate.now()) "📅 Hari ini" else "📅 ${formatDate(vm.date)}") { datePicker = true }
+                        Pill(if (vm.date == LocalDate.now()) "Hari ini" else formatDate(vm.date)) { datePicker = true }
                         OutlinedTextField(
                             vm.note, { vm.note = it }, placeholder = { Text("Catatan") }, singleLine = true,
                             modifier = Modifier.weight(1f), shape = RoundedCornerShape(Radius.s),

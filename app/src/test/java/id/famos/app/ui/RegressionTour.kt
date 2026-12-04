@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -69,7 +71,9 @@ class RegressionTour {
     private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
     private fun dismissSheet() {
-        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))[0].performSemanticsAction(SemanticsActions.Dismiss)
+        val roots = rule.onAllNodes(isRoot())
+        val count = roots.fetchSemanticsNodes().size
+        roots[count - 1].performTouchInput { click(androidx.compose.ui.geometry.Offset(10f, 10f)) }
         rule.waitUntil(10_000) { rule.onAllNodes(isRoot()).fetchSemanticsNodes().size == 1 }
     }
 
@@ -111,7 +115,9 @@ class RegressionTour {
             rule.onNodeWithContentDescription("Catat transaksi").performClick(); rule.waitForText("Transfer"); shot("${prefix}09-catat"); dismissSheet()
         }
         step("$prefix laporan") {
-            rule.openTab("Keuangan", "Transaksi"); rule.onNodeWithText("📊 Laporan ›").performClick(); rule.waitForText("YANG BERUBAH"); shot("${prefix}10-laporan")
+            rule.openTab("Keuangan", "Transaksi"); scrollAndClick("Laporan ›")
+            rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("YANG BERUBAH"))
+            rule.waitForText("YANG BERUBAH"); shot("${prefix}10-laporan")
             scrollAndClick("+ Tulis catatan"); rule.waitForText("Catatan baru"); shot("${prefix}11-catatan"); dismissSheet(); back()
         }
         step("$prefix atur") { rule.openTab("Atur"); rule.waitForText("TAMPILAN"); shot("${prefix}12-atur") }

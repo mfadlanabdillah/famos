@@ -21,7 +21,7 @@ class AiFlowTest {
 
     @Test fun noKeyGuidesToSettings() {
         rule.passOnboarding()
-        rule.onNodeWithText("✨ Analisis AI").performClick()
+        rule.onNodeWithText("Analisis AI").performClick()
         rule.waitForText("Isi API key di Atur → AI")
         rule.onNodeWithText("Buka Atur → AI").performClick()
         rule.waitForText("Base URL")

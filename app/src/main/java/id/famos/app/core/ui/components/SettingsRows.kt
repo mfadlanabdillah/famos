@@ -1,6 +1,7 @@
 package id.famos.app.core.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,18 +30,14 @@ import id.famos.app.core.ui.theme.FamosTheme
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 
-/** A titled card holding [SettingsRow]s. */
+/** A titled sheet holding [SettingsRow]s. */
 @Composable
 fun SettingsGroup(title: String, content: @Composable ColumnScope.() -> Unit) {
     SectionHeader(title)
-    Surface(
-        shape = RoundedCornerShape(Radius.m),
-        color = FamosTheme.colors.surface,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.m),
-    ) { Column(content = content) }
+    PaperSheet(Modifier.padding(horizontal = Spacing.m), content = content)
 }
 
-/** Icon tile, title, optional subtitle, and a trailing value / status dot / chevron. */
+/** Square file icon, title, optional subtitle, and a trailing value / status dot / chevron. */
 @Composable
 fun SettingsRow(
     icon: String,
@@ -61,7 +56,11 @@ fun SettingsRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(colors.usageTrack),
+            Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(Radius.s))
+                .background(colors.usageTrack)
+                .border(1.dp, colors.rule, RoundedCornerShape(Radius.s)),
             contentAlignment = Alignment.Center,
         ) { Text(icon, fontSize = 16.sp) }
         Spacer(Modifier.width(Spacing.m))
@@ -75,8 +74,8 @@ fun SettingsRow(
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp).padding(start = Spacing.s),
             )
         }
-        if (statusDot != null) Box(Modifier.padding(start = Spacing.s).size(10.dp).clip(CircleShape).background(statusDot))
-        if (onClick != null) Text("›", color = colors.outline, fontSize = 22.sp, modifier = Modifier.padding(start = Spacing.s))
+        if (statusDot != null) Box(Modifier.padding(start = Spacing.s).size(8.dp).background(statusDot, RoundedCornerShape(1.dp)))
+        if (onClick != null) Text("›", color = colors.outline, fontSize = 20.sp, modifier = Modifier.padding(start = Spacing.s))
     }
-    if (divider) HorizontalDivider(color = colors.usageTrack, modifier = Modifier.padding(start = 58.dp))
+    if (divider) HorizontalDivider(color = colors.rule, modifier = Modifier.padding(start = 58.dp))
 }

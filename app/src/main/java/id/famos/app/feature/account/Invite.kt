@@ -115,7 +115,7 @@ fun InviteScreen(onBack: () -> Unit) {
             ) {
                 Text("Minta pasangan membuka FamOS → Atur → Gabung, lalu pindai QR ini.", textAlign = TextAlign.Center)
                 val bitmap = remember(invite.code) { qrBitmap(InviteCode.qrPayload(invite.code)).asImageBitmap() }
-                Box(Modifier.clip(RoundedCornerShape(Radius.m)).background(androidx.compose.ui.graphics.Color.White).padding(Spacing.m)) {
+                Box(Modifier.clip(RoundedCornerShape(Radius.m)).background(FamosTheme.colors.paper).padding(Spacing.m)) {
                     Image(bitmap, contentDescription = "QR undangan", modifier = Modifier.size(240.dp))
                 }
                 Text("atau ketik kode", style = MaterialTheme.typography.bodySmall, color = FamosTheme.colors.onSurfaceVariant)

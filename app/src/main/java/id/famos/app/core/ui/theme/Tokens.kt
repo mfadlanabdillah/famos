@@ -9,11 +9,12 @@ object Spacing {
     val m = 12.dp
     val l = 16.dp
     val xl = 24.dp
+    val xxl = 32.dp
 }
 
-/** Corner radius scale. */
+/** Corner radius scale: paper slips have cut corners, not pills. */
 object Radius {
-    val s = 12.dp
-    val m = 16.dp
-    val l = 22.dp
+    val s = 2.dp
+    val m = 4.dp
+    val l = 8.dp
 }

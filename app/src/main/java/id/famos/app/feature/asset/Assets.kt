@@ -2,6 +2,7 @@ package id.famos.app.feature.asset
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -47,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -78,12 +80,14 @@ import id.famos.app.core.ui.components.StatusHeader
 import id.famos.app.core.ui.relativeDays
 import androidx.compose.foundation.layout.PaddingValues
 import id.famos.app.core.ui.components.CategoryBadge
+import id.famos.app.core.ui.components.FileFilterChip
 import id.famos.app.core.ui.components.GhostButton
 import id.famos.app.core.ui.components.AccentFab
 import id.famos.app.core.ui.components.InfoCard
 import id.famos.app.core.ui.components.PrimaryButton
 import id.famos.app.core.ui.components.StatusCard
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -120,6 +124,7 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
     val vm = famosViewModel { AssetListViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val today = vm.today()
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
     Scaffold(
         topBar = topBar,
         floatingActionButton = { AccentFab(onClick = onAdd, contentDescription = "Tambah aset", label = "Aset") },
@@ -135,10 +140,11 @@ fun AssetListScreen(onOpen: (String) -> Unit, onAdd: () -> Unit, topBar: @Compos
                         CategoryBadge(colors.service, icon = row.asset.type.icon())
                         Spacer(Modifier.width(Spacing.m))
                         Column(Modifier.weight(1f)) {
-                            Text(row.asset.name, style = MaterialTheme.typography.titleMedium)
+                            Text(row.asset.name, style = MaterialTheme.typography.titleMedium, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
                             Text("Servis berikutnya ${formatDate(row.due)}", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                            if (large) DueBadge(daysBetween(today, row.due))
                         }
-                        DueBadge(daysBetween(today, row.due))
+                        if (!large) DueBadge(daysBetween(today, row.due))
                     }
                 }
             }
@@ -352,7 +358,7 @@ fun AssetFormScreen(id: String?, onBack: () -> Unit) {
             Text("Tipe", style = MaterialTheme.typography.labelLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AssetType.entries.forEach { t ->
-                    FilterChip(selected = f.type == t, onClick = { vm.update(f.copy(type = t)) }, label = { Text(t.label()) })
+                    FileFilterChip(selected = f.type == t, onClick = { vm.update(f.copy(type = t)) }) { Text(t.label()) }
                 }
             }
             FormTextField(f.name, { vm.update(f.copy(name = it)) }, "Nama (mis. Motor Beat, AC Kamar)", f.errors["name"])

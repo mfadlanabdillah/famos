@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import id.famos.app.core.ui.rememberAnimationsEnabled
 import id.famos.app.core.ui.theme.CategoryColors
 import id.famos.app.core.ui.theme.FamosTheme
+import id.famos.app.core.ui.theme.FileLabelStyle
 import id.famos.app.core.ui.theme.Radius
 import id.famos.app.core.ui.theme.Spacing
 
@@ -43,13 +42,13 @@ fun AnimatedBar(progress: Float, color: Color, modifier: Modifier = Modifier) {
     val animate = rememberAnimationsEnabled()
     val value = remember { Animatable(if (animate) 0f else progress.coerceIn(0f, 1f)) }
     LaunchedEffect(progress) { value.animateTo(progress.coerceIn(0f, 1f), tween(if (animate) 600 else 0)) }
-    Box(modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(FamosTheme.colors.usageTrack)) {
-        Box(Modifier.fillMaxWidth(value.value).height(8.dp).clip(RoundedCornerShape(50)).background(color))
+    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(Radius.s)).background(FamosTheme.colors.usageTrack)) {
+        Box(Modifier.fillMaxWidth(value.value).height(6.dp).clip(RoundedCornerShape(Radius.s)).background(color))
     }
 }
 
 /**
- * Top card of a detail screen: category tile, caption, big status, sub text, optional progress
+ * Top sheet of a detail screen: category stamp, caption, big status, sub text, optional progress
  * and the primary actions.
  */
 @Composable
@@ -69,52 +68,51 @@ fun StatusHeader(
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = FamosTheme.colors
-    Surface(
-        shape = RoundedCornerShape(Radius.m),
-        color = colors.surface,
-        modifier = modifier.fillMaxWidth().padding(horizontal = if (inset) Spacing.m else 0.dp, vertical = Spacing.xs),
-    ) {
-        Column(
-            Modifier
-                .background(Brush.linearGradient(listOf(category.container.copy(alpha = if (colors.isDark) 0.9f else 1f), colors.surface)))
-                .padding(Spacing.l),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(48.dp).clip(RoundedCornerShape(Radius.s)).background(category.fg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    when {
-                        emoji != null -> Text(emoji, fontSize = 22.sp)
-                        icon != null -> Icon(icon, contentDescription = null, tint = Color.White)
+    Column(modifier.fillMaxWidth().padding(horizontal = if (inset) Spacing.m else 0.dp, vertical = Spacing.xs)) {
+        FolderTab(caption)
+        PaperSheet {
+            Box(Modifier.fillMaxWidth().height(2.dp).background(category.fg.copy(alpha = 0.55f)))
+            Column(Modifier.padding(Spacing.l)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(Radius.s))
+                            .background(category.container),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            emoji != null -> Text(emoji, fontSize = 22.sp)
+                            icon != null -> Icon(icon, contentDescription = null, tint = category.onContainer)
+                        }
+                    }
+                    Spacer(Modifier.width(Spacing.m))
+                    Column(Modifier.weight(1f)) {
+                        Text("STATUS BERKAS", style = FileLabelStyle, color = colors.onSurfaceVariant)
+                        Text(status, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = statusColor)
+                        if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
                 }
-                Spacer(Modifier.width(Spacing.m))
-                Column(Modifier.weight(1f)) {
-                    Text(caption, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                    Text(status, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = statusColor)
-                    if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (progress != null) {
+                    if (progressLabel != null) {
+                        Text(progressLabel, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.m, bottom = Spacing.xs))
+                    } else {
+                        Spacer(Modifier.height(Spacing.m))
+                    }
+                    AnimatedBar(progress, progressColor)
                 }
+                Row(
+                    Modifier.fillMaxWidth().padding(top = Spacing.m),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
+                )
             }
-            if (progress != null) {
-                if (progressLabel != null) {
-                    Text(progressLabel, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.m, bottom = Spacing.xs))
-                } else {
-                    Spacer(Modifier.height(Spacing.m))
-                }
-                AnimatedBar(progress, progressColor)
-            }
-            Row(
-                Modifier.fillMaxWidth().padding(top = Spacing.m),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.s),
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
-            )
         }
     }
 }
 
-/** Label/value pairs in two columns inside a card. */
+/** Label/value pairs in two columns inside a sheet. */
 @Composable
 fun InfoGrid(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
     if (items.isEmpty()) return
@@ -123,7 +121,7 @@ fun InfoGrid(items: List<Pair<String, String>>, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.m)) {
                 pair.forEach { (label, value) ->
                     Column(Modifier.weight(1f)) {
-                        Text(label, style = MaterialTheme.typography.labelMedium, color = FamosTheme.colors.onSurfaceVariant)
+                        Text(label.uppercase(), style = FileLabelStyle, color = FamosTheme.colors.onSurfaceVariant)
                         Text(value, style = MaterialTheme.typography.titleMedium, color = FamosTheme.colors.onSurface)
                     }
                 }

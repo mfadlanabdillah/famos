@@ -1,6 +1,7 @@
 package id.famos.app.core.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -8,50 +9,53 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import id.famos.app.core.settings.ThemeMode
 
 private fun FamosColors.toColorScheme() = if (isDark) {
     darkColorScheme(
         primary = primary, onPrimary = onPrimary,
-        primaryContainer = Color(0xFF0F4A45), onPrimaryContainer = Color(0xFFBDF2EC),
+        primaryContainer = Color(0xFF21473D), onPrimaryContainer = Color(0xFFC4EADB),
         secondary = secondary, onSecondary = onSecondary,
-        secondaryContainer = Color(0xFF334155), onSecondaryContainer = Color(0xFFE2E8F0),
+        secondaryContainer = Color(0xFF1B3A52), onSecondaryContainer = Color(0xFFD1E8F7),
         tertiary = accent, onTertiary = onAccent,
-        tertiaryContainer = Color(0xFF5C4300), onTertiaryContainer = Color(0xFFFFE29A),
+        tertiaryContainer = Color(0xFF4A1812), onTertiaryContainer = Color(0xFFFFDAD4),
         background = background, onBackground = onSurface,
-        surface = background, onSurface = onSurface,
-        surfaceVariant = surface, onSurfaceVariant = onSurfaceVariant,
-        surfaceContainerLowest = background, surfaceContainerLow = surface,
-        surfaceContainer = surface, surfaceContainerHigh = Color(0xFF1F3534), surfaceContainerHighest = Color(0xFF274240),
-        outline = outline, outlineVariant = outline,
-        error = statusOverdue, onError = Color(0xFF3D0012),
-        errorContainer = Color(0xFF5C1426), onErrorContainer = Color(0xFFFFD9DF),
+        surface = surface, onSurface = onSurface,
+        surfaceVariant = usageTrack, onSurfaceVariant = onSurfaceVariant,
+        surfaceContainerLowest = background, surfaceContainerLow = paper,
+        surfaceContainer = paper, surfaceContainerHigh = Color(0xFF203029),
+        surfaceContainerHighest = Color(0xFF293D34),
+        outline = outline, outlineVariant = rule,
+        error = statusOverdue, onError = Color(0xFF3B0A06),
+        errorContainer = Color(0xFF4A1812), onErrorContainer = Color(0xFFFFDAD4),
     )
 } else {
     lightColorScheme(
         primary = primary, onPrimary = onPrimary,
-        primaryContainer = Color(0xFFCCEBE7), onPrimaryContainer = Color(0xFF06403B),
+        primaryContainer = Color(0xFFD5E7DF), onPrimaryContainer = Color(0xFF17382E),
         secondary = secondary, onSecondary = onSecondary,
-        secondaryContainer = Color(0xFFE2E8F0), onSecondaryContainer = Color(0xFF1E293B),
+        secondaryContainer = Color(0xFFDCE7F0), onSecondaryContainer = Color(0xFF123A5B),
         tertiary = accent, onTertiary = onAccent,
-        tertiaryContainer = Color(0xFFFFEFC7), onTertiaryContainer = Color(0xFF5C3B00),
+        tertiaryContainer = Color(0xFFF0DCD6), onTertiaryContainer = Color(0xFF7A1913),
         background = background, onBackground = onSurface,
-        surface = background, onSurface = onSurface,
-        surfaceVariant = surface, onSurfaceVariant = onSurfaceVariant,
-        surfaceContainerLowest = Color.White, surfaceContainerLow = surface,
-        surfaceContainer = surface, surfaceContainerHigh = Color(0xFFEBF1F0), surfaceContainerHighest = Color(0xFFE2EAE8),
-        outline = outline, outlineVariant = outline,
-        error = statusOverdue, onError = Color.White,
-        errorContainer = Color(0xFFFFE0E5), onErrorContainer = Color(0xFF7A0A22),
+        surface = surface, onSurface = onSurface,
+        surfaceVariant = usageTrack, onSurfaceVariant = onSurfaceVariant,
+        surfaceContainerLowest = paper, surfaceContainerLow = paper,
+        surfaceContainer = paper, surfaceContainerHigh = Color(0xFFEFEADB),
+        surfaceContainerHighest = Color(0xFFE7E0CF),
+        outline = outline, outlineVariant = rule,
+        error = statusOverdue, onError = Color(0xFFFFF8F2),
+        errorContainer = Color(0xFFF0DCD6), onErrorContainer = Color(0xFF7A1913),
     )
 }
 
 private val FamosShapes = Shapes(
+    extraSmall = RoundedCornerShape(Radius.s),
     small = RoundedCornerShape(Radius.s),
     medium = RoundedCornerShape(Radius.m),
     large = RoundedCornerShape(Radius.l),
+    extraLarge = RoundedCornerShape(Radius.l),
 )
 
 @Composable

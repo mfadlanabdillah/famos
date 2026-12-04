@@ -53,6 +53,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 caption = "FamOS",
                 title = "Selamat datang",
                 subtitle = "Tagihan, servis, dan stok rumah di satu tempat.",
+                tab = "Mulai",
+                stamp = null,
             )
             Text(
                 "FamOS mengingatkan sebelum jatuh tempo pukul 08:00: tagihan dan servis H-7, H-3, H-1, " +
